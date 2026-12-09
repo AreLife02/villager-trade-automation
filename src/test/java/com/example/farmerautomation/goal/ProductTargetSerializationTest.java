@@ -12,6 +12,10 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProductTargetSerializationTest {
     private final Gson gson = new GsonBuilder().create();
 
+    private AutomationConfig config() {
+        return gson.fromJson("{}", AutomationConfig.class);
+    }
+
     @Test
     void legacyConfigWithoutGoalsLoadsWithAnEmptyGoalList() {
         String legacyJson = """
@@ -33,7 +37,7 @@ class ProductTargetSerializationTest {
 
     @Test
     void goalsRoundTripWithProgressPriorityAndVillagerMetadata() {
-        AutomationConfig original = new AutomationConfig();
+        AutomationConfig original = config();
         ProductTarget target = new ProductTarget("minecraft:emerald", 128, 1);
         target.recordCollected(32);
         target.matchedProfession = "farmer";
@@ -58,7 +62,7 @@ class ProductTargetSerializationTest {
 
     @Test
     void nullGoalListNormalizesToEmptyList() {
-        AutomationConfig config = new AutomationConfig();
+        AutomationConfig config = config();
         config.productTargets = null;
 
         config.normalizeProductTargets();
@@ -69,7 +73,7 @@ class ProductTargetSerializationTest {
 
     @Test
     void malformedGoalsAreFilteredWithoutDroppingValidGoals() {
-        AutomationConfig config = new AutomationConfig();
+        AutomationConfig config = config();
         ProductTarget valid = new ProductTarget("minecraft:bread", 64, 2);
         ProductTarget malformed = new ProductTarget();
         malformed.itemId = "minecraft:emerald";
