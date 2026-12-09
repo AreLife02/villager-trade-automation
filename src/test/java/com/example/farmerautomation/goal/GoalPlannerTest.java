@@ -133,6 +133,19 @@ class GoalPlannerTest {
     }
 
     @Test
+    void skipsMalformedLoadedGoalWithoutCrashing() {
+        var malformed = new ProductTarget();
+        malformed.itemId = "minecraft:emerald";
+        malformed.targetCount = -1;
+        malformed.priority = 1;
+        var ready = goal("minecraft:bread", 64, 2);
+
+        var selection = GoalPlanner.selectNext(Arrays.asList(malformed, ready));
+
+        assertSame(ready, selection.target());
+    }
+
+    @Test
     void rejectsInvalidNewGoals() {
         assertThrows(IllegalArgumentException.class, () -> goal(" ", 10, 1));
         assertThrows(IllegalArgumentException.class, () -> goal("minecraft:emerald", 0, 1));
