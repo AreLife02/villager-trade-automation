@@ -26,6 +26,19 @@ class GoalPlannerTest {
     }
 
     @Test
+    void demotesPreviouslyActiveGoalWhenHigherPriorityGoalIsSelected() {
+        var previous = goal("minecraft:bread", 64, 3);
+        previous.status = GoalStatus.ACTIVE;
+        var higherPriority = goal("minecraft:emerald", 1000, 1);
+
+        var selection = GoalPlanner.selectNext(List.of(previous, higherPriority));
+
+        assertSame(higherPriority, selection.target());
+        assertEquals(GoalStatus.PENDING, previous.status);
+        assertEquals(GoalStatus.ACTIVE, higherPriority.status);
+    }
+
+    @Test
     void preservesInsertionOrderForEqualPriorities() {
         var first = goal("minecraft:bread", 64, 1);
         var second = goal("minecraft:emerald", 64, 1);
