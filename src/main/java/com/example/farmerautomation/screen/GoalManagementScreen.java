@@ -26,7 +26,7 @@ public final class GoalManagementScreen extends Screen {
     private String errorMessage;
 
     public GoalManagementScreen(Screen parent) {
-        super(Component.literal("Ürün Hedefleri"));
+        super(Component.translatable("screen.farmerautomation.goals.title"));
         this.parent = parent;
     }
 
@@ -63,7 +63,7 @@ public final class GoalManagementScreen extends Screen {
         addRenderableWidget(targetCountField);
         addRenderableWidget(priorityField);
 
-        addRenderableWidget(Button.builder(Component.literal(selectedIndex >= 0 ? "Kaydet" : "Ekle"),
+        addRenderableWidget(Button.builder(Component.translatable(selectedIndex >= 0 ? "screen.farmerautomation.goals.save" : "screen.farmerautomation.goals.add"),
                 button -> saveGoal()).bounds(formLeft + 265, 43, 65, 20).build());
 
         List<ProductTarget> goals = AutomationConfig.get().productTargets;
@@ -97,7 +97,7 @@ public final class GoalManagementScreen extends Screen {
             page = Math.min(pages - 1, page + 1);
             rebuildWidgets();
         }).bounds(center - 70, height - 29, 35, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Geri"),
+        addRenderableWidget(Button.builder(Component.translatable("screen.farmerautomation.back"),
                 button -> Minecraft.getInstance().setScreen(parent))
                 .bounds(center + 10, height - 29, 90, 20).build());
     }
