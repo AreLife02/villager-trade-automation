@@ -217,8 +217,7 @@ public final class CycleController {
                         if (carrots <= 0) return fail(client, "Shop alımından sonra envanterde havuç yok.");
                         step = Step.NEXT_PROFESSION;
                         return false;
-                    }
-                    if (carrots < cost) {                        return fail(client, "Shop alımından sonra bile havuç yetmiyor: " + carrots + " var, takas "
+                    }                    if (carrots < cost) {                        return fail(client, "Shop alımından sonra bile havuç yetmiyor: " + carrots + " var, takas "
                                 + cost + " istiyor.");
                     }
                     step = Step.INTERACT;
@@ -456,8 +455,7 @@ public final class CycleController {
                     if (!(client.screen instanceof MerchantScreen screen)) {
                         return fail(client, "Takas menüsü sonuç gelmeden kapandı.");
                     }
-                    MerchantMenu menu = screen.getMenu();                    ItemStack result = menu.getSlot(RESULT_SLOT).getItem();
-                    TradeItem output = activeOffer.output();
+                    MerchantMenu menu = screen.getMenu();                    ItemStack result = menu.getSlot(RESULT_SLOT).getItem();                    TradeItem output = activeOffer.output();
                     ticks++;
                     if (ticks >= 1 && !result.isEmpty() && OfferReader.baseId(result).equals(output.baseId())
                             && result.getCount() == output.count()) {
@@ -646,8 +644,7 @@ public final class CycleController {
                             }
                             config.save();
                             if (selectNextGoal()) {
-                                exhausted.clear();
-                                professionIndex = -1;
+                                exhausted.clear();                                professionIndex = -1;
                                 foundAny = false;                                ticks = 0;
                                 step = Step.NEXT_PROFESSION;
                                 chat(client, "Bekleyen ürün hedefleri yeniden deneniyor.");
@@ -689,21 +686,25 @@ public final class CycleController {
         GoalPlanner.Selection selection = GoalPlanner.selectNext(AutomationConfig.get().productTargets);
         if (selection.state() == GoalPlanner.SelectionState.READY) {
             activeGoal = selection.target();
+            AutomationManager.INSTANCE.setState(AutomationState.CYCLE);
             return true;
         }
 
         activeGoal = null;
         if (selection.state() == GoalPlanner.SelectionState.ALL_COMPLETE) {
+            AutomationManager.INSTANCE.setState(AutomationState.CYCLE);
             finishMessage = "Tüm ürün hedefleri tamamlandı.";
             afterClose = Step.FINISH;
             step = Step.CLOSE;
         } else if (selection.state() == GoalPlanner.SelectionState.ALL_WAITING) {
+            AutomationManager.INSTANCE.setState(AutomationState.WAITING_FOR_GOALS);
             finishMessage = null;
             goalRetryTimer.reset();
             afterClose = Step.RESCAN_WAIT;
             step = Step.CLOSE;
         } else {
             goalMode = false;
+            AutomationManager.INSTANCE.setState(AutomationState.CYCLE);
         }
         return false;
     }
