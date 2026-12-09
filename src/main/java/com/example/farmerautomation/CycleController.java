@@ -217,8 +217,7 @@ public final class CycleController {
                     }
                     if (carrots < cost) {
                         return fail(client, "Shop alımından sonra bile havuç yetmiyor: " + carrots + " var, takas "
-                                + cost + " istiyor.");
-                    }
+                                + cost + " istiyor.");                    }
                     step = Step.INTERACT;
                 }
                 case NEXT_PROFESSION -> {
@@ -229,7 +228,8 @@ public final class CycleController {
                     currentProfession = activeProfessions.get(professionIndex);
                     step = Step.SCAN;
                 }
-                case SCAN -> {                    villagers.clear();
+                case SCAN -> {
+                    villagers.clear();
                     // Bu geliştirme aşamasında yalnızca çiftçi köylüler işlenir.
                     // Kullanıcı seçimi/meslek sırası, uygun çiftçilerin taranmasını engellemez.
                     villagers.addAll(FarmerScanner.scanFarmers(client));
@@ -456,8 +456,7 @@ public final class CycleController {
                     MerchantMenu menu = screen.getMenu();
                     ItemStack result = menu.getSlot(RESULT_SLOT).getItem();
                     TradeItem output = activeOffer.output();
-                    ticks++;
-                    if (ticks >= 1 && !result.isEmpty() && OfferReader.baseId(result).equals(output.baseId())
+                    ticks++;                    if (ticks >= 1 && !result.isEmpty() && OfferReader.baseId(result).equals(output.baseId())
                             && result.getCount() == output.count()) {
                         resultStack = result.copy();
                         // QUICK_MOVE performs result pickup and inventory placement as one action.
@@ -646,8 +645,7 @@ public final class CycleController {
             return fail(client, "Döngü hatası: " + exception.getClass().getSimpleName());
         }
 
-        return step == Step.DONE;
-    }
+        return step == Step.DONE;    }
 
     private static double routePriority(Minecraft client, Villager villager) {
         double verticalDifference = Math.abs(client.player.getY() - villager.getY());
@@ -656,7 +654,7 @@ public final class CycleController {
 
     private List<TradeProfession> resolveProfessions() {
         // İlk hedefli entegrasyon yalnızca çiftçi mesleğini çalıştırır; tüm etkin çiftçi kuralları kullanılabilir.
-        return enabledFarmerRules().isEmpty()
+        return (goalMode ? enabledFarmerRules() : enabledCarrotRules()).isEmpty()
                 ? List.of()
                 : List.of(TradeProfession.FARMER);
     }
@@ -704,7 +702,8 @@ public final class CycleController {
     }
 
     private static List<TradeRule> enabledCarrotRules() {
-        List<TradeRule> configured = AutomationConfig.get().tradeRules;        if (configured == null) return List.of();
+        List<TradeRule> configured = AutomationConfig.get().tradeRules;
+        if (configured == null) return List.of();
         return configured.stream()
                 .filter(rule -> rule != null && rule.enabled && isCarrotRefillRule(rule))
                 .toList();
