@@ -217,8 +217,8 @@ public final class CycleController {
                         if (carrots <= 0) return fail(client, "Shop alımından sonra envanterde havuç yok.");
                         step = Step.NEXT_PROFESSION;
                         return false;
-                    }                    if (carrots < cost) {
-                        return fail(client, "Shop alımından sonra bile havuç yetmiyor: " + carrots + " var, takas "
+                    }
+                    if (carrots < cost) {                        return fail(client, "Shop alımından sonra bile havuç yetmiyor: " + carrots + " var, takas "
                                 + cost + " istiyor.");
                     }
                     step = Step.INTERACT;
@@ -456,8 +456,7 @@ public final class CycleController {
                     if (!(client.screen instanceof MerchantScreen screen)) {
                         return fail(client, "Takas menüsü sonuç gelmeden kapandı.");
                     }
-                    MerchantMenu menu = screen.getMenu();
-                    ItemStack result = menu.getSlot(RESULT_SLOT).getItem();
+                    MerchantMenu menu = screen.getMenu();                    ItemStack result = menu.getSlot(RESULT_SLOT).getItem();
                     TradeItem output = activeOffer.output();
                     ticks++;
                     if (ticks >= 1 && !result.isEmpty() && OfferReader.baseId(result).equals(output.baseId())
@@ -646,7 +645,6 @@ public final class CycleController {
                                 if (target != null) target.resume();
                             }
                             config.save();
-
                             if (selectNextGoal()) {
                                 exhausted.clear();
                                 professionIndex = -1;
@@ -898,7 +896,3 @@ public final class CycleController {
             client.player.closeContainer();
         }
         chat(client, "HATA: " + message + " Güvenli şekilde durduruldu.");
-        step = Step.DONE;
-        AutomationManager.INSTANCE.fail("Döngü: " + message);
-        return true;
-    }
