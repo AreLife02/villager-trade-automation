@@ -33,6 +33,12 @@ public final class GoalPlanner {
             anyValid = true;
             goal.normalizeStatus();
 
+            // Only one goal may remain ACTIVE. A previously active but unfinished goal
+            // becomes eligible again and competes by its configured priority.
+            if (goal.status == GoalStatus.ACTIVE) {
+                goal.status = GoalStatus.PENDING;
+            }
+
             if (goal.isComplete()) continue;
             allComplete = false;
 
