@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import com.example.farmerautomation.goal.GoalPlanner;
 import com.example.farmerautomation.goal.GoalRetryTimer;
 import com.example.farmerautomation.goal.ProductTarget;
+import com.example.farmerautomation.storage.StorageItemPolicy;
 import com.example.farmerautomation.trade.OfferInfo;
 import com.example.farmerautomation.trade.OfferReader;
 import com.example.farmerautomation.trade.TradeInventory;
@@ -618,7 +619,7 @@ public final class CycleController {
                             client.player.closeContainer();
                         }
                         chat(client, "Depolama atlandı: " + reason
-                                + " Zümrütler envanterde bırakıldı; otomasyon devam ediyor.");
+                                + " Ürünler envanterde bırakıldı; otomasyon devam ediyor.");
                         storage.reset();
                         step = afterStore;
                         return false;
@@ -805,16 +806,17 @@ public final class CycleController {
                 + villagerTrades + " takas yapıldı.");
 
         // Depolamaya her köylüden sonra gitme. Yalnızca envanter neredeyse
-        // dolduğunda, köylü menüsü kapandıktan sonra zümrütleri boşalt.
-        afterClose = shouldStoreEmeralds(client) ? Step.STORE : Step.NEXT_VILLAGER;
+        // dolduğunda, köylü menüsü kapandıktan sonra hedef ürünleri boşalt.
+        afterClose = shouldStoreItems(client) ? Step.STORE : Step.NEXT_VILLAGER;
         afterStore = Step.NEXT_VILLAGER;
         storage.reset();
         step = Step.CLOSE;
     }
 
-    private static boolean shouldStoreEmeralds(Minecraft client) {
+    private static boolean shouldStoreItems(Minecraft client) {
         AutomationConfig config = AutomationConfig.get();
-        if (!config.storageEnabled || InventoryManager.countEmeralds(client) <= 0) return false;
+        if (!config.storageEnabled) return false;
+        if (InventoryManager.countItems(client, StorageItemPolicy.itemIds(config.productTargets)) <= 0) return false;
 
         int emptySlots = 0;
         for (int i = 0; i < 36; i++) {
