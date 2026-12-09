@@ -163,5 +163,6 @@ class GoalPlannerTest {
         assertThrows(IllegalArgumentException.class, () -> goal(" ", 10, 1));
         assertThrows(IllegalArgumentException.class, () -> goal("minecraft:emerald", 0, 1));
         assertThrows(IllegalArgumentException.class, () -> goal("minecraft:emerald", 10, 0));
+        assertThrows(IllegalArgumentException.class, () -> goal("minecraft:Bad Item", 10, 1));
     }
 }
