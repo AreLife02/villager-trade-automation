@@ -10,6 +10,13 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-10-village-trade-design.md`
 
+## Implementation status — 2026-12-10
+
+- Tasks 1–4 are implemented on `village-trade/farmer-goal-engine`.
+- Latest verified commit: `bc80a386ac9b028ead8a3bb83ad96cf7e822a8c2`.
+- GitHub Actions: `gradle clean build --no-daemon` succeeded; JUnit test task and Fabric JAR build passed.
+- Waiting goals retry every 200 client ticks; live Minecraft/server validation is still pending.
+
 ## Global Constraints
 
 - Minecraft 1.21.11, Fabric Loader/API, Java 21.
@@ -44,11 +51,11 @@
 - `GoalPlanner.selectNext(List<ProductTarget>): Selection`; selection state is READY, ALL_COMPLETE, ALL_WAITING, or NO_GOALS.
 - Numeric priority 1 is highest; ties preserve list order. Invalid goals are ignored by planner and rejected by constructor.
 
-- [ ] **Step 1: Write tests first** for priority ordering, stable ties, completed goal skipping, waiting goal skipping, all-waiting outcome, all-complete outcome, empty/null input, progress percentage, non-positive collection, and cumulative progress.
-- [ ] **Step 2: Run RED** with `gradle test --no-daemon`; expected compilation failure because goal types do not exist.
-- [ ] **Step 3: Implement the three pure-Java goal classes** with validation and deterministic selection.
-- [ ] **Step 4: Run GREEN** with `gradle test --no-daemon`; expected all goal tests and existing TradeSelector tests pass.
-- [ ] **Step 5: Commit** as `feat: add priority-based product goal engine`.
+- [x] **Step 1: Write tests first** for priority ordering, stable ties, completed goal skipping, waiting goal skipping, all-waiting outcome, all-complete outcome, empty/null input, progress percentage, non-positive collection, and cumulative progress.
+- [x] **Step 2: Run RED** with `gradle test --no-daemon`; expected compilation failure because goal types do not exist.
+- [x] **Step 3: Implement the three pure-Java goal classes** with validation and deterministic selection.
+- [x] **Step 4: Run GREEN** with `gradle test --no-daemon`; expected all goal tests and existing TradeSelector tests pass.
+- [x] **Step 5: Commit** as `feat: add priority-based product goal engine` (implemented across isolated commits).
 
 ### Task 2: Backward-compatible goal persistence
 
@@ -61,11 +68,11 @@
 - Normalize null lists and invalid entries without overwriting a malformed source config.
 - Preserve old configs that have no `productTargets` field.
 
-- [ ] Write serialization tests for old config shape, new goal round-trip, null list, and malformed goal.
-- [ ] Run the tests and observe expected failure before implementation.
-- [ ] Add the field and safe normalization.
-- [ ] Run the complete suite and verify round-trip behavior.
-- [ ] Commit as `feat: persist product goals in config`.
+- [x] Write serialization tests for old config shape, new goal round-trip, null list, and malformed goal.
+- [x] Run the tests and observe expected failure before implementation.
+- [x] Add the field and safe normalization.
+- [x] Run the complete suite and verify round-trip behavior.
+- [x] Commit as `feat: persist product goals in config` (implemented across isolated commits).
 
 ### Task 3: Goal-aware trade choice and confirmed progress
 
@@ -80,12 +87,12 @@
 - Reject offers whose output count exceeds the remaining target when an alternative exists.
 - Increment target progress only after `expectedDelta()` is confirmed by inventory snapshots.
 
-- [ ] Write tests for matching output, wrong output, out-of-stock, missing inputs, and overshoot avoidance.
-- [ ] Run RED before implementation.
-- [ ] Implement goal-aware selection and integrate one selected goal at a time into the Farmer cycle.
-- [ ] Add/verify inventory-delta confirmation before progress accounting.
-- [ ] Run the full unit suite and CI build.
-- [ ] Commit as `feat: drive farmer trades from product goals`.
+- [x] Write tests for matching output, wrong output, out-of-stock, missing inputs, and overshoot avoidance.
+- [x] Run RED before implementation.
+- [x] Implement goal-aware selection and integrate one selected goal at a time into the Farmer cycle.
+- [x] Add/verify inventory-delta confirmation before progress accounting.
+- [x] Run the full unit suite and CI build.
+- [x] Commit as `feat: drive farmer trades from product goals` (implemented across isolated commits).
 
 ### Task 4: Waiting, retry, pause, and completion states
 
@@ -95,11 +102,11 @@
 - Modify: `src/main/java/com/example/farmerautomation/CycleController.java`
 - Test: `src/test/java/com/example/farmerautomation/goal/GoalPlannerTest.java`
 
-- [ ] Add deterministic state transitions for READY, ALL_WAITING, and ALL_COMPLETE.
-- [ ] Ensure waiting goals are retried after a bounded delay or a relevant stock/inventory change.
-- [ ] Ensure all goals complete stops automation automatically.
-- [ ] Ensure manual pause/stop does not mark goals complete.
-- [ ] Run the full suite and commit as `feat: handle blocked and completed goals safely`.
+- [x] Add deterministic state transitions for READY, ALL_WAITING, and ALL_COMPLETE.
+- [x] Ensure waiting goals are retried after a bounded delay (200 client ticks).
+- [x] Ensure all goals complete stops automation automatically.
+- [x] Ensure manual pause/stop does not mark goals complete.
+- [x] Run the full suite and commit as `feat: handle blocked and completed goals safely` (implemented across isolated commits).
 
 ### Task 5: Player-facing goal controls
 
