@@ -37,12 +37,16 @@ public final class AutomationScreen extends Screen {
                 button -> manager.resume()).bounds(right, y, buttonWidth, 20).build());
 
         y += 25;
+        int smallButtonWidth = 70;
         addRenderableWidget(Button.builder(Component.literal("KÖYLÜLER"),
                 button -> Minecraft.getInstance().setScreen(new VillagerManagementScreen(this)))
-                .bounds(left, y, buttonWidth, 20).build());
+                .bounds(left, y, smallButtonWidth, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("HEDEFLER"),
+                button -> Minecraft.getInstance().setScreen(new GoalManagementScreen(this)))
+                .bounds(center - 35, y, smallButtonWidth, 20).build());
         addRenderableWidget(Button.builder(Component.literal("AYARLAR"),
                 button -> Minecraft.getInstance().setScreen(new AutomationSettingsScreen(this)))
-                .bounds(right, y, buttonWidth, 20).build());
+                .bounds(center + 42, y, smallButtonWidth, 20).build());
 
         AutomationConfig config = AutomationConfig.get();
         y += 25;
@@ -82,8 +86,10 @@ public final class AutomationScreen extends Screen {
         AutomationState state = manager.getState();
         graphics.drawCenteredString(this.font, Component.literal("KÖYLÜ TAKAS OTOMASYONU"),
                 center, 15, 0xFFF4F7FA);
+        int statusColor = state == AutomationState.WAITING_FOR_GOALS ? 0xFFFFC857
+                : manager.isRunning() ? 0xFF58E58B : 0xFFB9C4D0;
         graphics.drawCenteredString(this.font, Component.literal(stateLabel(state)),
-                center, 29, manager.isRunning() ? 0xFF58E58B : 0xFFB9C4D0);
+                center, 29, statusColor);
 
         super.render(graphics, mouseX, mouseY, partialTick);
 
