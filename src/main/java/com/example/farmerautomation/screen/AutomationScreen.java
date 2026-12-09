@@ -122,6 +122,7 @@ public final class AutomationScreen extends Screen {
         return switch (state) {
             case IDLE -> "Hazır";
             case CYCLE -> "Takas yapılıyor";
+            case WAITING_FOR_GOALS -> "Hedefler beklemede";
             case PAUSED -> "Duraklatıldı";
             case COMPLETED -> "Tamamlandı";
             case ERROR -> "Hata";
