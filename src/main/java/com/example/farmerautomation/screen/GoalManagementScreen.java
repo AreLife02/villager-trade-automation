@@ -128,7 +128,8 @@ public final class GoalManagementScreen extends Screen {
                 }
             } else {
                 config.productTargets.add(edited);
-                selectedIndex = config.productTargets.size() - 1;
+                selectedIndex = -1;
+                page = Math.max(0, (config.productTargets.size() - 1) / PAGE_SIZE);
             }
 
             config.save();
