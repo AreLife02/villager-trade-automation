@@ -217,8 +217,7 @@ public final class CycleController {
                     }
                     if (carrots < cost) {
                         return fail(client, "Shop alımından sonra bile havuç yetmiyor: " + carrots + " var, takas "
-                                + cost + " istiyor.");                    }
-                    step = Step.INTERACT;
+                                + cost + " istiyor.");                    }                    step = Step.INTERACT;
                 }
                 case NEXT_PROFESSION -> {
                     professionIndex++;
@@ -456,8 +455,7 @@ public final class CycleController {
                     MerchantMenu menu = screen.getMenu();
                     ItemStack result = menu.getSlot(RESULT_SLOT).getItem();
                     TradeItem output = activeOffer.output();
-                    ticks++;                    if (ticks >= 1 && !result.isEmpty() && OfferReader.baseId(result).equals(output.baseId())
-                            && result.getCount() == output.count()) {
+                    ticks++;                    if (ticks >= 1 && !result.isEmpty() && OfferReader.baseId(result).equals(output.baseId())                            && result.getCount() == output.count()) {
                         resultStack = result.copy();
                         // QUICK_MOVE performs result pickup and inventory placement as one action.
                         client.gameMode.handleInventoryMouseClick(menu.containerId, RESULT_SLOT, 0, ClickType.QUICK_MOVE, client.player);
@@ -646,7 +644,6 @@ public final class CycleController {
         }
 
         return step == Step.DONE;    }
-
     private static double routePriority(Minecraft client, Villager villager) {
         double verticalDifference = Math.abs(client.player.getY() - villager.getY());
         return FarmerScanner.reachDistance(client, villager) + verticalDifference * 0.25;
@@ -669,10 +666,12 @@ public final class CycleController {
         activeGoal = null;
         if (selection.state() == GoalPlanner.SelectionState.ALL_COMPLETE) {
             finishMessage = "Tüm ürün hedefleri tamamlandı.";
-            step = Step.FINISH;
+            afterClose = Step.FINISH;
+            step = Step.CLOSE;
         } else if (selection.state() == GoalPlanner.SelectionState.ALL_WAITING) {
             finishMessage = "Tüm tamamlanmamış ürün hedefleri beklemede; henüz tamamlanmış sayılmadı.";
-            step = Step.FINISH;
+            afterClose = Step.FINISH;
+            step = Step.CLOSE;
         } else {
             goalMode = false;
         }
@@ -743,7 +742,7 @@ public final class CycleController {
                 chat(client, "Sıradaki ürün hedefi için çiftçiler yeniden taranacak.");
                 return false;
             }
-            if (step == Step.FINISH) return false;
+            if (step == Step.CLOSE || step == Step.FINISH) return false;
         }
 
         if (AutomationConfig.get().unlimitedCycle) {
