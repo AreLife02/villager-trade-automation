@@ -12,8 +12,8 @@
 
 ## Implementation status — 2026-12-10
 
-- Tasks 1–4 are implemented on `village-trade/farmer-goal-engine`.
-- Latest verified commit: `bc80a386ac9b028ead8a3bb83ad96cf7e822a8c2`.
+- Tasks 1–5 are implemented on `village-trade/farmer-goal-engine`.
+- Latest verified code commit: `2a7e1973e25dc7b98b61c98140757c1e389a0732`.
 - GitHub Actions: `gradle clean build --no-daemon` succeeded; JUnit test task and Fabric JAR build passed.
 - Waiting goals retry every 200 client ticks; live Minecraft/server validation is still pending.
 
@@ -116,10 +116,10 @@
 - Modify: `src/main/resources/assets/farmerautomation/lang/tr_tr.json`
 - Modify: `src/main/resources/assets/farmerautomation/lang/en_us.json`
 
-- [ ] Add a goal list with item, target, collected, priority, progress, and status.
-- [ ] Add create/edit/remove/reorder controls with validation and saved config.
-- [ ] Keep Simple and Advanced modes as a later UI enhancement; do not expose unfinished controls.
-- [ ] Run the full suite and build; commit as `feat: add in-game product goal management`.
+- [x] Add a goal list with item, target, collected, priority, progress, and status.
+- [x] Add create/edit/remove/reorder controls with validation and saved config.
+- [x] Keep Simple and Advanced modes as a later UI enhancement; do not expose unfinished controls.
+- [x] Run the full suite and build; commit as `feat: add in-game product goal management` (implemented across isolated commits).
 
 ## Verification
 
