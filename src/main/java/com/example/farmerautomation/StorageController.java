@@ -1,13 +1,14 @@
 package com.example.farmerautomation;
 
+import com.example.farmerautomation.storage.StorageItemPolicy;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -16,24 +17,30 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Moves only emerald stacks from the player inventory into explicitly selected nearby storage blocks. */
+/** Moves configured product-goal stacks into explicitly selected nearby storage blocks. */
 public final class StorageController {
     public enum Result { RUNNING, DONE, FAILED }
     private enum Step { IDLE, OPEN, WAIT_SCREEN, TRANSFER, WAIT_TRANSFER, CLOSE, DONE, FAILED }
 
     private final List<BlockPos> targets = new ArrayList<>();
+    private List<String> itemIds = List.of();
     private Step step = Step.IDLE;
     private int targetIndex;
+    private int itemIndex;
     private int ticks;
-    private int emeraldsBefore;
+    private int itemsBefore;
+    private String currentItemId;
     private String error;
 
     public void reset() {
         targets.clear();
+        itemIds = List.of();
         step = Step.IDLE;
         targetIndex = 0;
+        itemIndex = 0;
         ticks = 0;
-        emeraldsBefore = 0;
+        itemsBefore = 0;
+        currentItemId = null;
         error = null;
     }
 
@@ -47,33 +54,38 @@ public final class StorageController {
         }
 
         if (step == Step.IDLE) {
-            if (InventoryManager.countEmeralds(client) <= 0) return Result.DONE;
+            itemIds = StorageItemPolicy.itemIds(config.productTargets);
+            itemIndex = 0;
+            targetIndex = 0;
+            if (!selectNextItem(client)) {
+                step = Step.DONE;
+                return Result.DONE;
+            }
             if (config.selectedStorageTypes == null || config.selectedStorageTypes.isEmpty()) {
-                // Depolama isteğe bağlıdır. Tür seçilmemiş olması takas döngüsünü durdurmamalı.
-                info(client, "Depolama türü seçilmedi; zümrütler envanterde bırakıldı.");
+                info(client, "Depolama türü seçilmedi; ürünler envanterde bırakıldı.");
                 step = Step.DONE;
                 return Result.DONE;
             }
             scanTargets(client, config);
             if (targets.isEmpty()) {
-                // No matching storage nearby is a normal optional-storage condition,
-                // not a trade-cycle failure. Keep emeralds in the player's inventory.
-                info(client, "Yakında seçili depolama bulunamadı; zümrütler envanterde bırakıldı.");
+                info(client, "Yakında seçili depolama bulunamadı; ürünler envanterde bırakıldı.");
                 step = Step.DONE;
                 return Result.DONE;
             }
             step = Step.OPEN;
-            info(client, targets.size() + " uygun depolama bulundu; zümrütler aktarılacak.");
+            info(client, targets.size() + " uygun depolama bulundu; " + itemIds.size() + " ürün türü kontrol edilecek.");
         }
 
         switch (step) {
             case OPEN -> {
-                if (InventoryManager.countEmeralds(client) <= 0) {
-                    step = Step.DONE;
-                    return Result.DONE;
+                if (currentItemId == null || InventoryManager.countItem(client, currentItemId) <= 0) {
+                    advanceItemOrFinish(client);
+                    return step == Step.DONE ? Result.DONE : Result.RUNNING;
                 }
                 if (targetIndex >= targets.size()) {
-                    return fail("Depolama alanları dolu veya erişilemiyor. Aktarılamayan zümrütler envanterde bırakıldı.");
+                    info(client, currentItemId + " için boş depolama alanı bulunamadı; kalan ürün envanterde bırakıldı.");
+                    advanceItemOrFinish(client);
+                    return step == Step.DONE ? Result.DONE : Result.RUNNING;
                 }
                 BlockPos pos = targets.get(targetIndex);
                 BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
@@ -88,50 +100,47 @@ public final class StorageController {
                     step = Step.TRANSFER;
                     info(client, "Depolama açıldı: " + targets.get(targetIndex).toShortString());
                 } else if (++ticks > 20) {
-                    targetIndex++;
-                    step = Step.OPEN;
+                    nextStorageTargetOrItem(client);
                 }
             }
             case TRANSFER -> {
                 if (!(client.screen instanceof AbstractContainerScreen<?> screen)) {
-                    return fail("Depolama ekranı aktarım sırasında kapandı. Kalan zümrütler envanterde bırakıldı.");
+                    return fail("Depolama ekranı aktarım sırasında kapandı. Kalan ürünler envanterde bırakıldı.");
                 }
-                int emeralds = InventoryManager.countEmeralds(client);
-                if (emeralds <= 0) {
-                    client.player.closeContainer();
-                    step = Step.DONE;
-                    info(client, "Zümrütlerin tamamı depolamaya aktarıldı.");
-                    return Result.DONE;
+                int itemCount = InventoryManager.countItem(client, currentItemId);
+                if (itemCount <= 0) {
+                    advanceItemOrFinish(client);
+                    return step == Step.DONE ? Result.DONE : Result.RUNNING;
                 }
+
                 AbstractContainerMenu menu = screen.getMenu();
                 int firstPlayerSlot = Math.max(0, menu.slots.size() - 36);
-                int emeraldSlot = -1;
+                int itemSlot = -1;
                 for (int i = firstPlayerSlot; i < menu.slots.size(); i++) {
-                    if (menu.getSlot(i).getItem().is(Items.EMERALD)) {
-                        emeraldSlot = i;
+                    var stack = menu.getSlot(i).getItem();
+                    if (!stack.isEmpty()
+                            && currentItemId.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())) {
+                        itemSlot = i;
                         break;
                     }
                 }
-                if (emeraldSlot < 0) {
-                    client.player.closeContainer();
-                    targetIndex++;
-                    step = Step.OPEN;
-                    return Result.RUNNING;
+                if (itemSlot < 0) {
+                    nextStorageTargetOrItem(client);
+                    return step == Step.DONE ? Result.DONE : Result.RUNNING;
                 }
-                emeraldsBefore = emeralds;
-                client.gameMode.handleInventoryMouseClick(menu.containerId, emeraldSlot, 0,
+
+                itemsBefore = itemCount;
+                client.gameMode.handleInventoryMouseClick(menu.containerId, itemSlot, 0,
                         ClickType.QUICK_MOVE, client.player);
                 ticks = 0;
                 step = Step.WAIT_TRANSFER;
             }
             case WAIT_TRANSFER -> {
-                int remaining = InventoryManager.countEmeralds(client);
-                if (remaining < emeraldsBefore) {
+                int remaining = InventoryManager.countItem(client, currentItemId);
+                if (remaining < itemsBefore) {
                     step = Step.TRANSFER;
                 } else if (++ticks > 10) {
-                    if (client.screen instanceof AbstractContainerScreen<?>) client.player.closeContainer();
-                    targetIndex++;
-                    step = Step.OPEN;
+                    nextStorageTargetOrItem(client);
                 }
             }
             case DONE -> { return Result.DONE; }
@@ -143,6 +152,38 @@ public final class StorageController {
             }
         }
         return step == Step.DONE ? Result.DONE : step == Step.FAILED ? Result.FAILED : Result.RUNNING;
+    }
+
+    private boolean selectNextItem(Minecraft client) {
+        while (itemIndex < itemIds.size()) {
+            String candidate = itemIds.get(itemIndex);
+            if (InventoryManager.countItem(client, candidate) > 0) {
+                currentItemId = candidate;
+                return true;
+            }
+            itemIndex++;
+        }
+        currentItemId = null;
+        return false;
+    }
+
+    private void nextStorageTargetOrItem(Minecraft client) {
+        if (client.screen instanceof AbstractContainerScreen<?>) client.player.closeContainer();
+        targetIndex++;
+        if (targetIndex >= targets.size()) advanceItemOrFinish(client);
+        else step = Step.OPEN;
+    }
+
+    private void advanceItemOrFinish(Minecraft client) {
+        if (client.screen instanceof AbstractContainerScreen<?>) client.player.closeContainer();
+        itemIndex++;
+        targetIndex = 0;
+        if (selectNextItem(client)) {
+            step = Step.OPEN;
+            return;
+        }
+        step = Step.DONE;
+        info(client, "Depolama turu tamamlandı. Aktarılamayan ürünler envanterde bırakıldı.");
     }
 
     private void scanTargets(Minecraft client, AutomationConfig config) {
@@ -194,10 +235,7 @@ public final class StorageController {
 
     private static void info(Minecraft client, String message) {
         ErrorHandler.info(message);
-        // Sandık sayısı / açılma denemeleri sohbeti doldurmasın.
-        // Yalnızca aktarımın tamamlandığı bilgisi oyun sohbetinde gösterilir.
-        if (message.startsWith("Zümrütlerin tamamı depolamaya aktarıldı.")
-                && client.player != null) {
+        if (message.startsWith("Depolama turu tamamlandı.") && client.player != null) {
             client.player.displayClientMessage(
                     net.minecraft.network.chat.Component.literal("§6[Depolama]§r " + message), false);
         }
