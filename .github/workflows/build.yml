@@ -9,6 +9,7 @@ on:
       - feature/trade-infrastructure
       - feature/tradeaura-visual-tracking
       - feature/farmer-carrot-focused
+      - village-trade/farmer-goal-engine
   pull_request:
     branches:
       - main
@@ -39,8 +40,8 @@ jobs:
         with:
           gradle-version: '9.2.0'
 
-      - name: Build mod
-        run: gradle build --no-daemon
+      - name: Run tests and build mod
+        run: gradle clean build --no-daemon
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -71,9 +72,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: Villager Trade Automation v${{ github.run_number }}
+          name: Village Trade v${{ github.run_number }}
           body: |
-            Minecraft 1.21.11 Fabric için otomatik köylü takas modu.
-
-            Bu derleme oyun içi test için hazırlanmıştır.
+            Minecraft 1.21.11 Fabric için Village Trade derlemesi.
+            Bu derleme oyun içi test için hazırlanmıştır; canlı test onayı anlamına gelmez.
           files: release-files/*.jar
