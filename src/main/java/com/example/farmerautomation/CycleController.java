@@ -10,6 +10,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.ItemStack;
 import com.example.farmerautomation.goal.GoalPlanner;
+import com.example.farmerautomation.goal.GoalRetryTimer;
 import com.example.farmerautomation.goal.ProductTarget;
 import com.example.farmerautomation.trade.OfferInfo;
 import com.example.farmerautomation.trade.OfferReader;
@@ -89,6 +90,7 @@ public final class CycleController {
     private long lastSelectTick = -1;
     private boolean goalMode;
     private ProductTarget activeGoal;
+    private final GoalRetryTimer goalRetryTimer = new GoalRetryTimer();
 
     private final RefillController refill = new RefillController();
     private final StorageController storage = new StorageController();
@@ -134,6 +136,7 @@ public final class CycleController {
         lastSelectTick = -1;
         goalMode = false;
         activeGoal = null;
+        goalRetryTimer.reset();
     }
 
     public void pause() {
@@ -217,8 +220,7 @@ public final class CycleController {
                     }
                     if (carrots < cost) {
                         return fail(client, "Shop alımından sonra bile havuç yetmiyor: " + carrots + " var, takas "
-                                + cost + " istiyor.");                    }                    step = Step.INTERACT;
-                }
+                                + cost + " istiyor.");                    }                    step = Step.INTERACT;                }
                 case NEXT_PROFESSION -> {
                     professionIndex++;
                     if (professionIndex >= activeProfessions.size()) {
@@ -456,8 +458,7 @@ public final class CycleController {
                     ItemStack result = menu.getSlot(RESULT_SLOT).getItem();
                     TradeItem output = activeOffer.output();
                     ticks++;                    if (ticks >= 1 && !result.isEmpty() && OfferReader.baseId(result).equals(output.baseId())                            && result.getCount() == output.count()) {
-                        resultStack = result.copy();
-                        // QUICK_MOVE performs result pickup and inventory placement as one action.
+                        resultStack = result.copy();                        // QUICK_MOVE performs result pickup and inventory placement as one action.
                         client.gameMode.handleInventoryMouseClick(menu.containerId, RESULT_SLOT, 0, ClickType.QUICK_MOVE, client.player);
                         ticks = 0;
                         step = Step.WAIT_PLACE;
@@ -627,7 +628,33 @@ public final class CycleController {
                     }
                 }
                 case RESCAN_WAIT -> {
-                    if (++ticks >= 40) {
+                    if (goalMode && activeGoal == null) {
+                        if (activeProfessions.isEmpty()) {
+                            activeProfessions = resolveProfessions();
+                            if (activeProfessions.isEmpty()) {
+                                return fail(client, "Bekleyen hedefleri yeniden denemek için etkin çiftçi takas kuralı yok.");
+                            }
+                        }
+                        if (goalRetryTimer.tick()) {
+                            AutomationConfig config = AutomationConfig.get();
+                            config.normalizeProductTargets();
+                            for (ProductTarget target : config.productTargets) {
+                                if (target != null) target.resume();
+                            }
+                            config.save();
+
+                            if (selectNextGoal()) {
+                                exhausted.clear();
+                                professionIndex = -1;
+                                foundAny = false;
+                                ticks = 0;
+                                step = Step.NEXT_PROFESSION;
+                                chat(client, "Bekleyen ürün hedefleri yeniden deneniyor.");
+                            } else if (step == Step.RESCAN_WAIT) {
+                                chat(client, "Ürün hedefleri hâlâ beklemede; yeniden denenecek.");
+                            }
+                        }
+                    } else if (++ticks >= 40) {
                         ticks = 0;
                         step = Step.NEXT_PROFESSION;
                     }
@@ -646,8 +673,7 @@ public final class CycleController {
         return step == Step.DONE;    }
     private static double routePriority(Minecraft client, Villager villager) {
         double verticalDifference = Math.abs(client.player.getY() - villager.getY());
-        return FarmerScanner.reachDistance(client, villager) + verticalDifference * 0.25;
-    }
+        return FarmerScanner.reachDistance(client, villager) + verticalDifference * 0.25;    }
 
     private List<TradeProfession> resolveProfessions() {
         // İlk hedefli entegrasyon yalnızca çiftçi mesleğini çalıştırır; tüm etkin çiftçi kuralları kullanılabilir.
@@ -669,8 +695,9 @@ public final class CycleController {
             afterClose = Step.FINISH;
             step = Step.CLOSE;
         } else if (selection.state() == GoalPlanner.SelectionState.ALL_WAITING) {
-            finishMessage = "Tüm tamamlanmamış ürün hedefleri beklemede; henüz tamamlanmış sayılmadı.";
-            afterClose = Step.FINISH;
+            finishMessage = null;
+            goalRetryTimer.reset();
+            afterClose = Step.RESCAN_WAIT;
             step = Step.CLOSE;
         } else {
             goalMode = false;
@@ -742,7 +769,7 @@ public final class CycleController {
                 chat(client, "Sıradaki ürün hedefi için çiftçiler yeniden taranacak.");
                 return false;
             }
-            if (step == Step.CLOSE || step == Step.FINISH) return false;
+            if (step == Step.CLOSE || step == Step.RESCAN_WAIT || step == Step.FINISH) return false;
         }
 
         if (AutomationConfig.get().unlimitedCycle) {
