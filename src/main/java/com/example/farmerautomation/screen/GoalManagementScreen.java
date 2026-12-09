@@ -51,10 +51,10 @@ public final class GoalManagementScreen extends Screen {
         priorityField.setValue("1");
         priorityField.setHint(Component.literal("1"));
 
-        rebuildWidgets();
+        rebuildGoalWidgets();
     }
 
-    private void rebuildWidgets() {
+    private void rebuildGoalWidgets() {
         clearWidgets();
 
         int center = width / 2;
@@ -91,11 +91,11 @@ public final class GoalManagementScreen extends Screen {
         int pages = Math.max(1, (goals.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         addRenderableWidget(Button.builder(Component.literal("◀"), button -> {
             page = Math.max(0, page - 1);
-            rebuildWidgets();
+            rebuildGoalWidgets();
         }).bounds(center - 110, height - 29, 35, 20).build());
         addRenderableWidget(Button.builder(Component.literal("▶"), button -> {
             page = Math.min(pages - 1, page + 1);
-            rebuildWidgets();
+            rebuildGoalWidgets();
         }).bounds(center - 70, height - 29, 35, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("screen.farmerautomation.back"),
                 button -> Minecraft.getInstance().setScreen(parent))
@@ -142,14 +142,14 @@ public final class GoalManagementScreen extends Screen {
         } catch (IllegalArgumentException exception) {
             errorMessage = exception.getMessage();
         }
-        rebuildWidgets();
+        rebuildGoalWidgets();
     }
 
     private void selectGoal(int index) {
         selectedIndex = index;
         errorMessage = null;
         loadSelectedGoal();
-        rebuildWidgets();
+        rebuildGoalWidgets();
     }
 
     private void loadSelectedGoal() {
@@ -176,7 +176,7 @@ public final class GoalManagementScreen extends Screen {
         page = Math.min(page, Math.max(0, (config.productTargets.size() - 1) / PAGE_SIZE));
         config.save();
         loadSelectedGoal();
-        rebuildWidgets();
+        rebuildGoalWidgets();
     }
 
     private void moveGoal(int index, int direction) {
@@ -197,7 +197,7 @@ public final class GoalManagementScreen extends Screen {
         config.save();
         loadSelectedGoal();
         page = target / PAGE_SIZE;
-        rebuildWidgets();
+        rebuildGoalWidgets();
     }
 
     private static String statusLabel(GoalStatus status) {
