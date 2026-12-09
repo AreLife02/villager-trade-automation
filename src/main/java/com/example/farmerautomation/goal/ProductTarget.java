@@ -2,6 +2,12 @@ package com.example.farmerautomation.goal;
 
 /** Serializable, Minecraft-independent progress record for one desired item. */
 public final class ProductTarget {
+    private static final String ITEM_ID_PATTERN = "[a-z0-9_.-]+:[a-z0-9/._-]+";
+
+    private static boolean isValidItemId(String itemId) {
+        return itemId != null && itemId.equals(itemId.trim()) && itemId.matches(ITEM_ID_PATTERN);
+    }
+
     public String itemId;
     public int targetCount;
     public int currentCount;
@@ -17,8 +23,8 @@ public final class ProductTarget {
     public ProductTarget() { }
 
     public ProductTarget(String itemId, int targetCount, int priority) {
-        if (itemId == null || itemId.isBlank()) {
-            throw new IllegalArgumentException("itemId must not be blank");
+        if (!isValidItemId(itemId == null ? null : itemId.trim())) {
+            throw new IllegalArgumentException("itemId must be a valid namespaced Minecraft item id");
         }
         if (targetCount <= 0) {
             throw new IllegalArgumentException("targetCount must be greater than zero");
@@ -80,7 +86,7 @@ public final class ProductTarget {
 
     /** Validate values after deserialization, which bypasses the public constructor. */
     public boolean isValid() {
-        return itemId != null && !itemId.isBlank()
+        return isValidItemId(itemId)
                 && targetCount > 0
                 && currentCount >= 0
                 && priority > 0;
