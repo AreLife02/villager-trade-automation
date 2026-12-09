@@ -9,6 +9,8 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.ItemStack;
+import com.example.farmerautomation.goal.GoalPlanner;
+import com.example.farmerautomation.goal.ProductTarget;
 import com.example.farmerautomation.trade.OfferInfo;
 import com.example.farmerautomation.trade.OfferReader;
 import com.example.farmerautomation.trade.TradeInventory;
@@ -85,6 +87,8 @@ public final class CycleController {
     private String lastInteraction = "-";
     private long tickCounter;
     private long lastSelectTick = -1;
+    private boolean goalMode;
+    private ProductTarget activeGoal;
 
     private final RefillController refill = new RefillController();
     private final StorageController storage = new StorageController();
@@ -128,6 +132,8 @@ public final class CycleController {
         afterStore = Step.NEXT_VILLAGER;
         tickCounter = 0;
         lastSelectTick = -1;
+        goalMode = false;
+        activeGoal = null;
     }
 
     public void pause() {
@@ -165,6 +171,12 @@ public final class CycleController {
                     if (client.screen instanceof AbstractContainerScreen<?>) {
                         return fail(client, "Başlangıçta açık bir konteyner menüsü var.");
                     }
+                    AutomationConfig config = AutomationConfig.get();
+                    config.normalizeProductTargets();
+                    goalMode = !config.productTargets.isEmpty();
+                    activeGoal = null;
+                    if (goalMode && !selectNextGoal()) return false;
+
                     activeProfessions = resolveProfessions();
                     if (activeProfessions.isEmpty()) {
                         return fail(client, "Etkin takas kuralı olan meslek yok. Ayar dosyasında professionOrder ve "
@@ -217,8 +229,7 @@ public final class CycleController {
                     currentProfession = activeProfessions.get(professionIndex);
                     step = Step.SCAN;
                 }
-                case SCAN -> {
-                    villagers.clear();
+                case SCAN -> {                    villagers.clear();
                     // Bu geliştirme aşamasında yalnızca çiftçi köylüler işlenir.
                     // Kullanıcı seçimi/meslek sırası, uygun çiftçilerin taranmasını engellemez.
                     villagers.addAll(FarmerScanner.scanFarmers(client));
@@ -392,11 +403,15 @@ public final class CycleController {
                         villagerDone(client, "güvenlik sınırı (" + MAX_TRADES_PER_VILLAGER + " takas) doldu");
                         return false;
                     }
+                    if (goalMode && activeGoal == null && !selectNextGoal()) return false;
                     List<OfferInfo> offers = OfferReader.read(menu.getOffers());
                     Map<String, Integer> available = TradeInventory.snapshot(client, menu);
-                    TradeSelector.Decision decision = TradeSelector.decide(currentProfession.id(), offers,
-                            enabledCarrotRules(), tradesByRule, blockedOffers, available,
-                            CycleController::isCarrotRefillRule);
+                    TradeSelector.Decision decision = goalMode
+                            ? TradeSelector.decideForGoal(currentProfession.id(), offers, enabledFarmerRules(),
+                                    tradesByRule, blockedOffers, available, CycleController::isCarrotRefillRule,
+                                    activeGoal.itemId, activeGoal.remainingCount())
+                            : TradeSelector.decide(currentProfession.id(), offers, enabledCarrotRules(),
+                                    tradesByRule, blockedOffers, available, CycleController::isCarrotRefillRule);
                     if (decision instanceof TradeSelector.Trade trade) {
                         activeOffer = trade.offer();
                         activeRule = trade.rule();
@@ -456,8 +471,7 @@ public final class CycleController {
                             String reason = diagnoseNoResult(client, menu);
                             if (reason == null) {
                                 // Giriş eşyaları yerleşti ama sonuç yok: bu teklifin stoğu bitti ya da kilitli.
-                                // Önce aynı köylüdeki sıradaki uygun takasa geç.
-                                blockedOffers.add(offerIndex);
+                                // Önce aynı köylüdeki sıradaki uygun takasa geç.                                blockedOffers.add(offerIndex);
                                 chat(client, "Teklif " + (offerIndex + 1) + " sonuç vermedi (stok bitti ya da kilitli); "
                                         + "sıradaki takasa geçiliyor.");
                                 ticks = 0;
@@ -530,6 +544,7 @@ public final class CycleController {
                             tradesDone++;
                             villagerTrades++;
                             tradesByRule.merge(activeRule.key(), 1, Integer::sum);
+                            recordConfirmedGoalOutput();
                             if (activeOffer.direction() == com.example.farmerautomation.trade.TradeDirection.EARN) {
                                 AutomationManager.INSTANCE.addEmeralds(activeOffer.output().count());
                             }
@@ -564,6 +579,7 @@ public final class CycleController {
                         tradesDone++;
                         villagerTrades++;
                         tradesByRule.merge(activeRule.key(), 1, Integer::sum);
+                        recordConfirmedGoalOutput();
                         // Per-trade inventory deltas are intentionally kept out of chat.
                         // Villager completion reports the compact trade count instead.
                         if (activeOffer.direction() == com.example.farmerautomation.trade.TradeDirection.EARN) {
@@ -639,15 +655,56 @@ public final class CycleController {
     }
 
     private List<TradeProfession> resolveProfessions() {
-        // Bu sürüm yalnızca etkin havuç -> zümrüt çiftçi takasını çalıştırır.
-        return enabledCarrotRules().isEmpty()
+        // İlk hedefli entegrasyon yalnızca çiftçi mesleğini çalıştırır; tüm etkin çiftçi kuralları kullanılabilir.
+        return enabledFarmerRules().isEmpty()
                 ? List.of()
                 : List.of(TradeProfession.FARMER);
     }
 
-    private static List<TradeRule> enabledCarrotRules() {
+    private boolean selectNextGoal() {
+        GoalPlanner.Selection selection = GoalPlanner.selectNext(AutomationConfig.get().productTargets);
+        if (selection.state() == GoalPlanner.SelectionState.READY) {
+            activeGoal = selection.target();
+            return true;
+        }
+
+        activeGoal = null;
+        if (selection.state() == GoalPlanner.SelectionState.ALL_COMPLETE) {
+            finishMessage = "Tüm ürün hedefleri tamamlandı.";
+            step = Step.FINISH;
+        } else if (selection.state() == GoalPlanner.SelectionState.ALL_WAITING) {
+            finishMessage = "Tüm tamamlanmamış ürün hedefleri beklemede; henüz tamamlanmış sayılmadı.";
+            step = Step.FINISH;
+        } else {
+            goalMode = false;
+        }
+        return false;
+    }
+
+    /** Called only after the merchant inventory delta has matched the offer's expected delta. */
+    private void recordConfirmedGoalOutput() {
+        if (!goalMode || activeGoal == null || activeOffer == null || activeRule == null || current == null) return;
+        if (!activeGoal.itemId.equals(activeOffer.output().baseId())) return;
+
+        activeGoal.matchedProfession = currentProfession == null ? null : currentProfession.id();
+        activeGoal.villagerUuid = current.getUUID().toString();
+        activeGoal.tradeKey = activeRule.key();
+        activeGoal.recordCollected(activeOffer.output().count());
+        AutomationConfig.get().save();
+        if (activeGoal.isComplete()) activeGoal = null;
+    }
+
+    private static List<TradeRule> enabledFarmerRules() {
         List<TradeRule> configured = AutomationConfig.get().tradeRules;
         if (configured == null) return List.of();
+        return configured.stream()
+                .filter(rule -> rule != null && rule.enabled
+                        && TradeProfession.FARMER.id().equalsIgnoreCase(rule.profession))
+                .toList();
+    }
+
+    private static List<TradeRule> enabledCarrotRules() {
+        List<TradeRule> configured = AutomationConfig.get().tradeRules;        if (configured == null) return List.of();
         return configured.stream()
                 .filter(rule -> rule != null && rule.enabled && isCarrotRefillRule(rule))
                 .toList();
@@ -659,7 +716,8 @@ public final class CycleController {
 
     /** Shop havuç alımı yalnızca etkin çiftçi havuç -> zümrüt kuralı varsa gerekir. */
     private boolean needsCarrotShop() {
-        return activeProfessions.contains(TradeProfession.FARMER) && !enabledCarrotRules().isEmpty();
+        if (!activeProfessions.contains(TradeProfession.FARMER) || enabledCarrotRules().isEmpty()) return false;
+        return !goalMode || (activeGoal != null && OfferInfo.EMERALD.equals(activeGoal.itemId));
     }
 
     private static boolean isCarrotRefillRule(TradeRule rule) {
@@ -671,6 +729,24 @@ public final class CycleController {
 
     /** Bütün meslekler tarandı: sınırsız döngüde yeniden başla, değilse bitir. */
     private boolean endOfPass(Minecraft client) {
+        if (goalMode) {
+            if (activeGoal != null) {
+                activeGoal.markWaiting("Bu taramada uygun ve kullanılabilir bir teklif bulunamadı.");
+                AutomationConfig.get().save();
+                activeGoal = null;
+            }
+            if (selectNextGoal()) {
+                exhausted.clear();
+                professionIndex = -1;
+                ticks = 0;
+                foundAny = false;
+                step = Step.RESCAN_WAIT;
+                chat(client, "Sıradaki ürün hedefi için çiftçiler yeniden taranacak.");
+                return false;
+            }
+            if (step == Step.FINISH) return false;
+        }
+
         if (AutomationConfig.get().unlimitedCycle) {
             exhausted.clear();
             professionIndex = -1;
