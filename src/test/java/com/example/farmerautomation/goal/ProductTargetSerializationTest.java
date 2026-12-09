@@ -61,6 +61,22 @@ class ProductTargetSerializationTest {
     }
 
     @Test
+    void malformedItemIdsAreFilteredFromLoadedGoals() {
+        AutomationConfig config = config();
+        ProductTarget valid = new ProductTarget("minecraft:bread", 64, 2);
+        ProductTarget malformed = new ProductTarget();
+        malformed.itemId = "minecraft:Bad Item";
+        malformed.targetCount = 64;
+        malformed.priority = 1;
+        config.productTargets = java.util.Arrays.asList(valid, malformed);
+
+        config.normalizeProductTargets();
+
+        assertEquals(1, config.productTargets.size());
+        assertSame(valid, config.productTargets.get(0));
+    }
+
+    @Test
     void nullGoalListNormalizesToEmptyList() {
         AutomationConfig config = config();
         config.productTargets = null;
