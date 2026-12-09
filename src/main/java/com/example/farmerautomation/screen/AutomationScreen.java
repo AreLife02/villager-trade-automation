@@ -41,7 +41,7 @@ public final class AutomationScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("KÖYLÜLER"),
                 button -> Minecraft.getInstance().setScreen(new VillagerManagementScreen(this)))
                 .bounds(left, y, smallButtonWidth, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("HEDEFLER"),
+        addRenderableWidget(Button.builder(Component.translatable("screen.farmerautomation.goals"),
                 button -> Minecraft.getInstance().setScreen(new GoalManagementScreen(this)))
                 .bounds(center - 35, y, smallButtonWidth, 20).build());
         addRenderableWidget(Button.builder(Component.literal("AYARLAR"),
