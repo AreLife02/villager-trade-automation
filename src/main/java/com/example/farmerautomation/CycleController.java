@@ -217,10 +217,12 @@ public final class CycleController {
                         if (carrots <= 0) return fail(client, "Shop alımından sonra envanterde havuç yok.");
                         step = Step.NEXT_PROFESSION;
                         return false;
-                    }
-                    if (carrots < cost) {
+                    }                    if (carrots < cost) {
                         return fail(client, "Shop alımından sonra bile havuç yetmiyor: " + carrots + " var, takas "
-                                + cost + " istiyor.");                    }                    step = Step.INTERACT;                }
+                                + cost + " istiyor.");
+                    }
+                    step = Step.INTERACT;
+                }
                 case NEXT_PROFESSION -> {
                     professionIndex++;
                     if (professionIndex >= activeProfessions.size()) {
@@ -457,7 +459,9 @@ public final class CycleController {
                     MerchantMenu menu = screen.getMenu();
                     ItemStack result = menu.getSlot(RESULT_SLOT).getItem();
                     TradeItem output = activeOffer.output();
-                    ticks++;                    if (ticks >= 1 && !result.isEmpty() && OfferReader.baseId(result).equals(output.baseId())                            && result.getCount() == output.count()) {
+                    ticks++;
+                    if (ticks >= 1 && !result.isEmpty() && OfferReader.baseId(result).equals(output.baseId())
+                            && result.getCount() == output.count()) {
                         resultStack = result.copy();                        // QUICK_MOVE performs result pickup and inventory placement as one action.
                         client.gameMode.handleInventoryMouseClick(menu.containerId, RESULT_SLOT, 0, ClickType.QUICK_MOVE, client.player);
                         ticks = 0;
@@ -646,8 +650,7 @@ public final class CycleController {
                             if (selectNextGoal()) {
                                 exhausted.clear();
                                 professionIndex = -1;
-                                foundAny = false;
-                                ticks = 0;
+                                foundAny = false;                                ticks = 0;
                                 step = Step.NEXT_PROFESSION;
                                 chat(client, "Bekleyen ürün hedefleri yeniden deneniyor.");
                             } else if (step == Step.RESCAN_WAIT) {
@@ -670,10 +673,12 @@ public final class CycleController {
             return fail(client, "Döngü hatası: " + exception.getClass().getSimpleName());
         }
 
-        return step == Step.DONE;    }
+        return step == Step.DONE;
+    }
     private static double routePriority(Minecraft client, Villager villager) {
         double verticalDifference = Math.abs(client.player.getY() - villager.getY());
-        return FarmerScanner.reachDistance(client, villager) + verticalDifference * 0.25;    }
+        return FarmerScanner.reachDistance(client, villager) + verticalDifference * 0.25;
+    }
 
     private List<TradeProfession> resolveProfessions() {
         // İlk hedefli entegrasyon yalnızca çiftçi mesleğini çalıştırır; tüm etkin çiftçi kuralları kullanılabilir.
@@ -897,23 +902,3 @@ public final class CycleController {
         AutomationManager.INSTANCE.fail("Döngü: " + message);
         return true;
     }
-
-    private static void chat(Minecraft client, String message) {
-        // Tüm ayrıntılar konsol günlüğünde kalsın; oyun sohbetinde yalnızca
-        // oyuncunun müdahale etmesi gereken veya döngünün bittiğini bildiren mesajları göster.
-        ErrorHandler.info(message);
-        boolean important = message.startsWith("HATA:")
-                || message.startsWith("Döngü bitti.")
-                || message.startsWith("Envanterde yer yetmediği")
-                || message.startsWith("Shop alımı başarısız")
-                || message.startsWith("Depolama atlandı:")
-                || message.startsWith("Takas doğrulanamadı:")
-                || message.startsWith("Takas menüsü kapatılamadı")
-                || message.startsWith("Başlangıçta açık")
-                || message.startsWith("Devam edilemedi:");
-        if (important && client != null && client.player != null) {
-            client.player.displayClientMessage(
-                    net.minecraft.network.chat.Component.literal("§6[Döngü]§r " + message), false);
-        }
-    }
-}
