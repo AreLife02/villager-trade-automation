@@ -172,6 +172,7 @@ public final class GoalManagementScreen extends Screen {
         config.productTargets.remove(index);
         if (selectedIndex == index) selectedIndex = -1;
         else if (selectedIndex > index) selectedIndex--;
+        page = Math.min(page, Math.max(0, (config.productTargets.size() - 1) / PAGE_SIZE));
         config.save();
         loadSelectedGoal();
         rebuildWidgets();
