@@ -73,16 +73,17 @@ public final class GoalManagementScreen extends Screen {
             ProductTarget goal = goals.get(index);
             int row = index - start;
             int y = rowY + row * 23;
-            String prefix = index == selectedIndex ? "▶ " : "";
+            int goalIndex = index;
+            String prefix = goalIndex == selectedIndex ? "▶ " : "";
             String label = prefix + truncate(goal.itemId, 18) + "  "
                     + goal.currentCount + "/" + goal.targetCount
                     + "  P" + goal.priority + "  " + statusLabel(goal.status);
 
-            addRenderableWidget(Button.builder(Component.literal(label), button -> selectGoal(index))
+            addRenderableWidget(Button.builder(Component.literal(label), button -> selectGoal(goalIndex))
                     .bounds(center - 156, y, 222, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("↑"), button -> moveGoal(index, -1))
+            addRenderableWidget(Button.builder(Component.literal("↑"), button -> moveGoal(goalIndex, -1))
                     .bounds(center + 70, y, 22, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("↓"), button -> moveGoal(index, 1))
+            addRenderableWidget(Button.builder(Component.literal("↓"), button -> moveGoal(goalIndex, 1))
                     .bounds(center + 94, y, 22, 20).build());
             addRenderableWidget(Button.builder(Component.literal("Sil"), button -> removeGoal(index))
                     .bounds(center + 118, y, 38, 20).build());
