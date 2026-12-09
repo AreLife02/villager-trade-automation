@@ -85,7 +85,7 @@ public final class GoalManagementScreen extends Screen {
                     .bounds(center + 70, y, 22, 20).build());
             addRenderableWidget(Button.builder(Component.literal("↓"), button -> moveGoal(goalIndex, 1))
                     .bounds(center + 94, y, 22, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Sil"), button -> removeGoal(index))
+            addRenderableWidget(Button.builder(Component.literal("Sil"), button -> removeGoal(goalIndex))
                     .bounds(center + 118, y, 38, 20).build());
         }
 
