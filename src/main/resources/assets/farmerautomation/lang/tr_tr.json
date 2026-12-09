@@ -7,5 +7,10 @@
   "screen.farmerautomation.diagnostic": "Teşhis",
   "screen.farmerautomation.pause": "Duraklat",
   "screen.farmerautomation.resume": "Devam",
-  "screen.farmerautomation.stop": "Durdur"
+  "screen.farmerautomation.stop": "Durdur",
+  "screen.farmerautomation.goals": "Hedefler",
+  "screen.farmerautomation.goals.title": "Ürün Hedefleri",
+  "screen.farmerautomation.goals.add": "Ekle",
+  "screen.farmerautomation.goals.save": "Kaydet",
+  "screen.farmerautomation.back": "Geri"
 }
