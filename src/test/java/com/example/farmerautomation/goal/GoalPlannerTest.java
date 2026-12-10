@@ -109,6 +109,61 @@ class GoalPlannerTest {
     }
 
     @Test
+    void completingFirstGoalSelectsSecondWithoutReactivatingCompletedGoal() {
+        var first = goal("minecraft:emerald", 16, 1);
+        var second = goal("minecraft:bread", 32, 2);
+
+        var initial = GoalPlanner.selectNext(List.of(first, second));
+        assertSame(first, initial.target());
+
+        first.recordCollected(16);
+        var next = GoalPlanner.selectNext(List.of(first, second));
+
+        assertEquals(GoalPlanner.SelectionState.READY, next.state());
+        assertSame(second, next.target());
+        assertEquals(GoalStatus.COMPLETED, first.status);
+        assertEquals(16, first.currentCount);
+        assertEquals(GoalStatus.ACTIVE, second.status);
+    }
+
+    @Test
+    void waitingGoalIsRetriedAfterOtherGoalCompletes() {
+        var waiting = goal("minecraft:emerald", 16, 1);
+        var ready = goal("minecraft:bread", 32, 2);
+        waiting.markWaiting("Bu turda uygun köylü bulunamadı");
+
+        var firstSelection = GoalPlanner.selectNext(List.of(waiting, ready));
+        assertSame(ready, firstSelection.target());
+        assertEquals(GoalStatus.WAITING, waiting.status);
+
+        ready.recordCollected(32);
+        var noReadyGoal = GoalPlanner.selectNext(List.of(waiting, ready));
+        assertEquals(GoalPlanner.SelectionState.ALL_WAITING, noReadyGoal.state());
+
+        waiting.resume();
+        var retrySelection = GoalPlanner.selectNext(List.of(waiting, ready));
+        assertEquals(GoalPlanner.SelectionState.READY, retrySelection.state());
+        assertSame(waiting, retrySelection.target());
+        assertEquals(GoalStatus.ACTIVE, waiting.status);
+        assertEquals(GoalStatus.COMPLETED, ready.status);
+    }
+
+    @Test
+    void completedGoalCannotBeSelectedAgainAfterRepeatedPlanning() {
+        var completed = goal("minecraft:emerald", 16, 1);
+        var pending = goal("minecraft:bread", 32, 2);
+        completed.recordCollected(16);
+
+        var first = GoalPlanner.selectNext(List.of(completed, pending));
+        var second = GoalPlanner.selectNext(List.of(completed, pending));
+
+        assertSame(pending, first.target());
+        assertSame(pending, second.target());
+        assertEquals(GoalStatus.COMPLETED, completed.status);
+        assertEquals(16, completed.currentCount);
+    }
+
+    @Test
     void calculatesProgressAndRemainingCountSafely() {
         var target = goal("minecraft:emerald", 100, 1);
         target.recordCollected(35);
