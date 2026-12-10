@@ -7,7 +7,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Items;
 
 /**
- * Shop'tan havuç tamamlar: envanterde toplam en az 768 havuç olana kadar 64'lük alımlar (yukarı yuvarlar).
+ * Shop'tan havuç tamamlar: istenen hedef miktara ulaşana kadar 64'lük alımlar (yukarı yuvarlar).
  * Alım sayısı körlemesine 12 değildir: her alımdan önce yer kontrol edilir, her alım envanter artışıyla doğrulanır.
  * ShopController'a dokunmaz.
  */
@@ -90,7 +90,7 @@ public final class RefillController {
                         return Result.FAILED;
                     }
                     int planned = (targetCarrots - carrots + STACK - 1) / STACK;
-                    chat(client, "Shop'a gidiliyor: " + carrots + " havuç var, hedef " + TARGET_CARROTS
+                    chat(client, "Shop'a gidiliyor: " + carrots + " havuç var, hedef " + targetCarrots
                             + " (en fazla " + planned + " alım, 64'lük).");
                     String command = AutomationConfig.get().shopCommand;
                     if (client.player.connection == null) {
