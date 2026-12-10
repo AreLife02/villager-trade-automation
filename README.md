@@ -11,8 +11,9 @@ Village Trade is a goal-driven villager trading assistant. The first end-to-end 
 - Each goal tracks item ID, target count, confirmed collected count, priority, progress, status, and last matched villager/trade metadata.
 - Numeric priority 1 is highest; equal priorities preserve configured order.
 - Goal selection uses only real server-provided villager offers, enabled profession rules, available input counts, and offer stock.
-- A valid offer that fits the remaining target is preferred over an overshooting offer.
-- Progress is recorded only after the merchant inventory delta confirms the expected trade result.
+- Offers that exceed the remaining target are rejected; the selector never executes an overshooting trade.
+- Progress is recorded only after the merchant inventory delta confirms every expected input and output count.
+- Shop carrot refill is demand-driven: it starts only after an enabled carrot offer is actually short, and stops after the requested next-trade input is available instead of pre-buying 768 carrots.
 - Waiting goals do not block other eligible goals. If all unfinished goals are waiting, automation enters a visible waiting state and retries after 200 client ticks.
 - Existing villager discovery/navigation and storage code remain the runtime adapters.
 
@@ -29,3 +30,30 @@ The build includes JUnit 5 unit tests and Fabric compilation. A successful CI bu
 - Client-side mod; server-authorized interactions only.
 - No anti-cheat bypass or server validation bypass.
 - Development stays on `village-trade/farmer-goal-engine`; do not merge into `main` until review and live validation gates are satisfied.
+
+## Farmer validation status
+
+The following automated checks are being added to the draft PR:
+
+- Exact merchant input/output delta verification, including partial, missing, and incorrect output rejection.
+- Unrelated inventory changes do not invalidate an otherwise exact trade delta.
+- Goal output offers that exceed the remaining target are rejected.
+- Storage selection includes valid active and completed goal items without mutating collected progress.
+- Shop refill target is calculated from the current carrot count plus the next blocked offer's input requirement.
+
+### Manual Minecraft 1.21.11 test checklist
+
+Automated tests and a successful Fabric build do not prove the live server interaction flow. Before calling Farmer complete, validate in a real client/server:
+
+1. With no carrot shortage, start automation and confirm it does not open /shop or buy carrots.
+2. With a farmer carrot offer short by one input, confirm /shop opens only then and the refill stops after enough carrots are confirmed.
+3. Confirm the selected villager is a farmer and the exact configured offer is selected.
+4. Confirm a trade consumes the expected inputs and grants the expected output before goal progress changes.
+5. Set a remaining goal below an offer's output amount and confirm no trade is executed.
+6. Exhaust an offer, then confirm the next eligible farmer/offer is tried without repeating the exhausted offer.
+7. Fill inventory near capacity and confirm no result item is discarded; automation stops safely or stores only configured goal items.
+8. Enable storage, trigger a transfer, and confirm active/completed goal progress is unchanged after items move to a chest.
+9. Restart the client and confirm goal counts/statuses persist.
+10. Repeat on the intended multiplayer server only if its rules permit the mod's normal client interactions.
+
+Live Minecraft validation remains pending.
