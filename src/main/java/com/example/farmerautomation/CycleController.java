@@ -20,6 +20,7 @@ import com.example.farmerautomation.trade.TradeItem;
 import com.example.farmerautomation.trade.TradeProfession;
 import com.example.farmerautomation.trade.TradeRule;
 import com.example.farmerautomation.trade.TradeSelector;
+import com.example.farmerautomation.trade.TradeDeltaVerifier;
 import com.example.farmerautomation.trade.VillagerScanner;
 
 import java.util.ArrayList;
