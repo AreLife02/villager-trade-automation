@@ -1,6 +1,8 @@
 package com.example.farmerautomation.screen;
 
 import com.example.farmerautomation.AutomationConfig;
+import com.example.farmerautomation.AutomationManager;
+import com.example.farmerautomation.goal.GoalEditPolicy;
 import com.example.farmerautomation.goal.GoalStatus;
 import com.example.farmerautomation.goal.ProductTarget;
 import net.minecraft.client.Minecraft;
@@ -24,6 +26,7 @@ public final class GoalManagementScreen extends Screen {
     private int selectedIndex = -1;
     private int page;
     private String errorMessage;
+    private static final String EDIT_LOCK_MESSAGE = "Otomasyon aktif veya duraklatılmışken hedefler kilitli. Önce DURDUR.";
 
     public GoalManagementScreen(Screen parent) {
         super(Component.translatable("screen.farmerautomation.goals.title"));
@@ -36,20 +39,25 @@ public final class GoalManagementScreen extends Screen {
 
         int center = width / 2;
         int formLeft = center - 165;
+        boolean editable = canEditGoals();
+        if (!editable) errorMessage = EDIT_LOCK_MESSAGE;
 
         itemIdField = new EditBox(font, formLeft, 43, 150, 20, Component.literal("Ürün kimliği"));
         itemIdField.setMaxLength(128);
         itemIdField.setHint(Component.literal("minecraft:emerald"));
+        itemIdField.active = editable;
 
         targetCountField = new EditBox(font, formLeft + 155, 43, 50, 20, Component.literal("Miktar"));
         targetCountField.setMaxLength(10);
         targetCountField.setValue("64");
         targetCountField.setHint(Component.literal("64"));
+        targetCountField.active = editable;
 
         priorityField = new EditBox(font, formLeft + 210, 43, 50, 20, Component.literal("Öncelik"));
         priorityField.setMaxLength(5);
         priorityField.setValue("1");
         priorityField.setHint(Component.literal("1"));
+        priorityField.active = editable;
 
         rebuildGoalWidgets();
     }
@@ -63,8 +71,10 @@ public final class GoalManagementScreen extends Screen {
         addRenderableWidget(targetCountField);
         addRenderableWidget(priorityField);
 
-        addRenderableWidget(Button.builder(Component.translatable(selectedIndex >= 0 ? "screen.farmerautomation.goals.save" : "screen.farmerautomation.goals.add"),
-                button -> saveGoal()).bounds(formLeft + 265, 43, 65, 20).build());
+        Button saveButton = Button.builder(Component.translatable(selectedIndex >= 0 ? "screen.farmerautomation.goals.save" : "screen.farmerautomation.goals.add"),
+                button -> saveGoal()).bounds(formLeft + 265, 43, 65, 20).build();
+        saveButton.active = canEditGoals();
+        addRenderableWidget(saveButton);
 
         List<ProductTarget> goals = AutomationConfig.get().productTargets;
         int start = page * PAGE_SIZE;
@@ -81,12 +91,19 @@ public final class GoalManagementScreen extends Screen {
 
             addRenderableWidget(Button.builder(Component.literal(label), button -> selectGoal(goalIndex))
                     .bounds(center - 156, y, 222, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("↑"), button -> moveGoal(goalIndex, -1))
-                    .bounds(center + 70, y, 22, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("↓"), button -> moveGoal(goalIndex, 1))
-                    .bounds(center + 94, y, 22, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Sil"), button -> removeGoal(goalIndex))
-                    .bounds(center + 118, y, 38, 20).build());
+            Button upButton = Button.builder(Component.literal("↑"), button -> moveGoal(goalIndex, -1))
+                    .bounds(center + 70, y, 22, 20).build();
+            Button downButton = Button.builder(Component.literal("↓"), button -> moveGoal(goalIndex, 1))
+                    .bounds(center + 94, y, 22, 20).build();
+            Button removeButton = Button.builder(Component.literal("Sil"), button -> removeGoal(goalIndex))
+                    .bounds(center + 118, y, 38, 20).build();
+            boolean editable = canEditGoals();
+            upButton.active = editable;
+            downButton.active = editable;
+            removeButton.active = editable;
+            addRenderableWidget(upButton);
+            addRenderableWidget(downButton);
+            addRenderableWidget(removeButton);
         }
 
         int pages = Math.max(1, (goals.size() + PAGE_SIZE - 1) / PAGE_SIZE);
@@ -104,6 +121,7 @@ public final class GoalManagementScreen extends Screen {
     }
 
     private void saveGoal() {
+        if (rejectEditWhenLocked()) return;
         AutomationConfig config = AutomationConfig.get();
         try {
             String itemId = itemIdField.getValue().trim().toLowerCase(Locale.ROOT);
@@ -169,6 +187,7 @@ public final class GoalManagementScreen extends Screen {
     }
 
     private void removeGoal(int index) {
+        if (rejectEditWhenLocked()) return;
         AutomationConfig config = AutomationConfig.get();
         if (index < 0 || index >= config.productTargets.size()) return;
         config.productTargets.remove(index);
@@ -181,6 +200,7 @@ public final class GoalManagementScreen extends Screen {
     }
 
     private void moveGoal(int index, int direction) {
+        if (rejectEditWhenLocked()) return;
         AutomationConfig config = AutomationConfig.get();
         int target = index + direction;
         if (index < 0 || index >= config.productTargets.size()
@@ -199,6 +219,17 @@ public final class GoalManagementScreen extends Screen {
         loadSelectedGoal();
         page = target / PAGE_SIZE;
         rebuildGoalWidgets();
+    }
+
+    private static boolean canEditGoals() {
+        return GoalEditPolicy.canEditGoals(AutomationManager.INSTANCE.getState());
+    }
+
+    private boolean rejectEditWhenLocked() {
+        if (canEditGoals()) return false;
+        errorMessage = EDIT_LOCK_MESSAGE;
+        rebuildGoalWidgets();
+        return true;
     }
 
     private static String statusLabel(GoalStatus status) {
