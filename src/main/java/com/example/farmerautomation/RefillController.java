@@ -38,6 +38,7 @@ public final class RefillController {
     private String pendingError;
     private String error;
     private boolean plusSelected;
+    private int targetCarrots = TARGET_CARROTS;
 
     public void reset() {
         step = Step.START;
@@ -48,6 +49,12 @@ public final class RefillController {
         pendingError = null;
         error = null;
         plusSelected = false;
+        targetCarrots = TARGET_CARROTS;
+    }
+
+    /** Stops after the next required offer is affordable instead of buying a fixed 768 carrots. */
+    public void setTargetCarrots(int targetCarrots) {
+        if (targetCarrots > 0) this.targetCarrots = targetCarrots;
     }
 
     public boolean wasLimitedByCapacity() {
@@ -66,7 +73,7 @@ public final class RefillController {
             switch (step) {
                 case START -> {
                     int carrots = InventoryManager.countCarrots(client);
-                    if (carrots >= TARGET_CARROTS) {
+                    if (carrots >= targetCarrots) {
                         chat(client, "Envanterde zaten " + carrots + " havuç var; Shop'a gerek yok.");
                         step = Step.DONE;
                         return Result.DONE;
@@ -82,7 +89,7 @@ public final class RefillController {
                         step = Step.DONE;
                         return Result.FAILED;
                     }
-                    int planned = (TARGET_CARROTS - carrots + STACK - 1) / STACK;
+                    int planned = (targetCarrots - carrots + STACK - 1) / STACK;
                     chat(client, "Shop'a gidiliyor: " + carrots + " havuç var, hedef " + TARGET_CARROTS
                             + " (en fazla " + planned + " alım, 64'lük).");
                     String command = AutomationConfig.get().shopCommand;
@@ -171,7 +178,7 @@ public final class RefillController {
                         return Result.RUNNING;
                     }
                     AutomationManager.INSTANCE.setCarrotsInInventory(now);
-                    if (now >= TARGET_CARROTS) {
+                    if (now >= targetCarrots) {
                         step = Step.CLOSE;
                     } else if (purchases >= MAX_PURCHASES) {
                         return failAndClose("Alım sınırına ulaşıldı; hedef havuç miktarı tamamlanamadı.");
