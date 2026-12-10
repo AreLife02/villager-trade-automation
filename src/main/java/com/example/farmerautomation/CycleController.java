@@ -13,6 +13,7 @@ import com.example.farmerautomation.goal.GoalPlanner;
 import com.example.farmerautomation.goal.GoalRetryTimer;
 import com.example.farmerautomation.goal.ProductTarget;
 import com.example.farmerautomation.storage.StorageItemPolicy;
+import com.example.farmerautomation.trade.OfferBlockTracker;
 import com.example.farmerautomation.trade.OfferInfo;
 import com.example.farmerautomation.trade.OfferReader;
 import com.example.farmerautomation.trade.TradeInventory;
