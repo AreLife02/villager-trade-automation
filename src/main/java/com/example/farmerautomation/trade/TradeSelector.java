@@ -15,12 +15,13 @@ public final class TradeSelector {
 
     public enum Kind {
         NONE_ENABLED("bu meslek için etkin takas kuralı yok"),
-        NO_OFFER("seçili takaslar köylüde bulunmuyor"),
+        NO_OFFER("seçili takaslar köylüde bulunmuyor veya hedef miktarı aşmadan yapılamıyor"),
         OUT_OF_STOCK("seçili takasların stoğu bitmiş"),
         MISSING_EMERALD("zümrüt yetersiz"),
         MISSING_INPUT("takas için gereken eşya yetersiz"),
         MISSING_SECOND_INPUT("takas için gereken ikinci eşya eksik"),
-        RULE_LIMIT("seçili takasların en fazla takas sınırı doldu");
+        RULE_LIMIT("seçili takasların en fazla takas sınırı doldu"),
+        GOAL_COMPLETE("hedef zaten tamamlandı");
 
         private final String message;
 
@@ -85,6 +86,78 @@ public final class TradeSelector {
         }
 
         if (!anyEnabled) return new Done(Kind.NONE_ENABLED);
+        for (Kind kind : PRECEDENCE) {
+            if (seen.contains(kind)) return new Done(kind);
+        }
+        return new Done(Kind.NO_OFFER);
+    }
+
+    /**
+     * Selects a real offer whose output is the requested product. Rules still constrain which
+     * inputs/offer strategies are enabled for this profession. Offers that would exceed the
+     * remaining target are rejected; the selector never falls back to an overshooting trade.
+     */
+    public static Decision decideForGoal(String professionId, List<OfferInfo> offers, List<TradeRule> rules,
+                                         Map<String, Integer> tradesByRule, Set<Integer> blocked,
+                                         Map<String, Integer> available, Predicate<TradeRule> refillable,
+                                         String desiredOutputItemId, int remainingCount) {
+        if (remainingCount <= 0) return new Done(Kind.GOAL_COMPLETE);
+        if (professionId == null || desiredOutputItemId == null || desiredOutputItemId.isBlank()) {
+            return new Done(Kind.NO_OFFER);
+        }
+
+        List<OfferInfo> safeOffers = offers == null ? List.of() : offers;
+        List<TradeRule> safeRules = rules == null ? List.of() : rules;
+        Map<String, Integer> safeTrades = tradesByRule == null ? Map.of() : tradesByRule;
+        Set<Integer> safeBlocked = blocked == null ? Set.of() : blocked;
+        Map<String, Integer> safeAvailable = available == null ? Map.of() : available;
+        Predicate<TradeRule> canRefill = refillable == null ? rule -> false : refillable;
+
+        Set<Kind> seen = EnumSet.noneOf(Kind.class);
+        boolean anyEnabled = false;
+        boolean matchingGoalOffer = false;
+        Refill refillFallback = null;
+        String wantedItem = desiredOutputItemId.trim();
+
+        for (TradeRule rule : safeRules) {
+            if (rule == null || !rule.enabled || rule.profession == null
+                    || !rule.profession.equalsIgnoreCase(professionId)) continue;
+            anyEnabled = true;
+
+            for (OfferInfo offer : safeOffers) {
+                if (offer == null || !rule.matches(professionId, offer)
+                        || !wantedItem.equals(offer.output().baseId())) continue;
+                matchingGoalOffer = true;
+
+                if (rule.maxTrades > 0 && safeTrades.getOrDefault(rule.key(), 0) >= rule.maxTrades) {
+                    seen.add(Kind.RULE_LIMIT);
+                    continue;
+                }
+                if (offer.outOfStock() || safeBlocked.contains(offer.index())) {
+                    seen.add(Kind.OUT_OF_STOCK);
+                    continue;
+                }
+
+                // Reject overshooting offers before considering inventory refill. A refill must
+                // never be triggered for a trade that cannot fit the remaining goal.
+                if (offer.output().count() > remainingCount) continue;
+
+                Kind shortage = shortage(offer, safeAvailable);
+                if (shortage != null) {
+                    seen.add(shortage);
+                    if (shortage == Kind.MISSING_INPUT && canRefill.test(rule) && refillFallback == null) {
+                        refillFallback = new Refill(offer, rule);
+                    }
+                    continue;
+                }
+
+                return new Trade(offer, rule);
+            }
+        }
+
+        if (refillFallback != null) return refillFallback;
+        if (!anyEnabled) return new Done(Kind.NONE_ENABLED);
+        if (!matchingGoalOffer) return new Done(Kind.NO_OFFER);
         for (Kind kind : PRECEDENCE) {
             if (seen.contains(kind)) return new Done(kind);
         }

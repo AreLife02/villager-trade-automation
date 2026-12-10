@@ -2,6 +2,7 @@ package com.example.farmerautomation.trade;
 
 import com.example.farmerautomation.AutomationConfig;
 import com.example.farmerautomation.FarmerScanner;
+import com.example.farmerautomation.SearchRadius;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -33,7 +34,10 @@ public final class VillagerScanner {
         for (Entity entity : client.level.getEntities(client.player, client.player.getBoundingBox().inflate(radius))) {
             if (entity instanceof Villager villager && villager.isAlive()) {
                 TradeProfession p = professionOf(villager);
-                if (p != null && professions.contains(p)) result.add(villager);
+                if (p != null && professions.contains(p)
+                        && SearchRadius.contains(client.player.distanceToSqr(villager), radius)) {
+                    result.add(villager);
+                }
             }
         }
         result.sort(Comparator.comparingDouble(v -> FarmerScanner.reachDistance(client, v)));

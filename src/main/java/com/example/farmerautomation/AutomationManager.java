@@ -114,7 +114,7 @@ public final class AutomationManager {
         }
         if (state == AutomationState.PAUSED || state == AutomationState.ERROR || state == AutomationState.COMPLETED) return;
         stateBeforePause = state;
-        if (state == AutomationState.CYCLE) cycleController.pause();
+        if (state == AutomationState.CYCLE || state == AutomationState.WAITING_FOR_GOALS) cycleController.pause();
         else if (isNavigationState(state)) navigationController.pause();
         running = false;
         state = AutomationState.PAUSED;
@@ -131,7 +131,8 @@ public final class AutomationManager {
             return;
         }
         Minecraft client = Minecraft.getInstance();
-        if (stateBeforePause == AutomationState.CYCLE && !cycleController.resume(client)) return;
+        if ((stateBeforePause == AutomationState.CYCLE || stateBeforePause == AutomationState.WAITING_FOR_GOALS)
+                && !cycleController.resume(client)) return;
         if (isNavigationState(stateBeforePause) && !navigationController.resume(client)) return;
         state = stateBeforePause;
         running = true;
@@ -211,7 +212,7 @@ public final class AutomationManager {
                 case OPENING_SHOP -> handleOpeningShop(client);
                 case BUYING_CARROTS -> handleBuyingCarrots(client);
                 case DIAGNOSTIC -> handleDiagnostic(client);
-                case CYCLE -> handleCycle(client);
+                case CYCLE, WAITING_FOR_GOALS -> handleCycle(client);
                 case SCANNING_VILLAGERS, SELECTING_VILLAGER, NAVIGATING, TRADING -> handleNavigation(client);
                 case CHECKING_STOCK -> handleCheckingStock(client);
                 case COLLECTING_EMERALDS -> handleCollectingEmeralds(client);
@@ -261,7 +262,8 @@ public final class AutomationManager {
 
     private void handleCycle(Minecraft client) {
         boolean finished = cycleController.tick(client);
-        if (finished && getState() == AutomationState.CYCLE) complete();
+        AutomationState current = getState();
+        if (finished && (current == AutomationState.CYCLE || current == AutomationState.WAITING_FOR_GOALS)) complete();
     }
 
     private static boolean isNavigationState(AutomationState candidate) {

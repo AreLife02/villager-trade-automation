@@ -14,6 +14,7 @@ public enum AutomationState {
     SWITCHING_VILLAGER,
     DIAGNOSTIC,
     CYCLE,
+    WAITING_FOR_GOALS,
     PAUSED,
     ERROR,
     COMPLETED

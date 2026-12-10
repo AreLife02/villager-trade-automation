@@ -7,5 +7,10 @@
   "screen.farmerautomation.diagnostic": "Diagnostics",
   "screen.farmerautomation.pause": "Pause",
   "screen.farmerautomation.resume": "Resume",
-  "screen.farmerautomation.stop": "Stop"
+  "screen.farmerautomation.stop": "Stop",
+  "screen.farmerautomation.goals": "Goals",
+  "screen.farmerautomation.goals.title": "Product Goals",
+  "screen.farmerautomation.goals.add": "Add",
+  "screen.farmerautomation.goals.save": "Save",
+  "screen.farmerautomation.back": "Back"
 }
