@@ -529,16 +529,8 @@ public final class CycleController {
                     }
                     if (screen.getMenu().getCarried().isEmpty()) {
                         Map<String, Integer> after = TradeInventory.snapshot(client, screen.getMenu());
-                        String mismatch = null;
-                        for (Map.Entry<String, Integer> expected : activeOffer.expectedDelta().entrySet()) {
-                            int before = countsBefore.getOrDefault(expected.getKey(), 0);
-                            int now = after.getOrDefault(expected.getKey(), 0);
-                            if (now != before + expected.getValue()) {
-                                mismatch = expected.getKey() + " " + before + " -> " + now
-                                        + " (beklenen " + (before + expected.getValue()) + ")";
-                                break;
-                            }
-                        }
+                        boolean verified = TradeDeltaVerifier.matches(countsBefore, after, activeOffer.expectedDelta());
+                        String mismatch = verified ? null : "envanter değişimi teklifin beklenen giriş/çıkış miktarıyla eşleşmedi";
                         if (mismatch == null) {
                             AutomationManager.INSTANCE.markVillagerTraded(current.getUUID());
                             tradesDone++;
@@ -564,16 +556,8 @@ public final class CycleController {
                         return fail(client, "Takas menüsü doğrulama sırasında kapandı.");
                     }
                     Map<String, Integer> after = TradeInventory.snapshot(client, verifyScreen.getMenu());
-                    String mismatch = null;
-                    for (Map.Entry<String, Integer> expected : activeOffer.expectedDelta().entrySet()) {
-                        int before = countsBefore.getOrDefault(expected.getKey(), 0);
-                        int now = after.getOrDefault(expected.getKey(), 0);
-                        if (now != before + expected.getValue()) {
-                            mismatch = expected.getKey() + " " + before + " -> " + now
-                                    + " (beklenen " + (before + expected.getValue()) + ")";
-                            break;
-                        }
-                    }
+                    boolean verified = TradeDeltaVerifier.matches(countsBefore, after, activeOffer.expectedDelta());
+                    String mismatch = verified ? null : "envanter değişimi teklifin beklenen giriş/çıkış miktarıyla eşleşmedi";
                     if (mismatch == null) {
                         AutomationManager.INSTANCE.markVillagerTraded(current.getUUID());
                         tradesDone++;
