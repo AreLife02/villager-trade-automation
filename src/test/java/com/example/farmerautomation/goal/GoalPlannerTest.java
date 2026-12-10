@@ -179,6 +179,20 @@ class GoalPlannerTest {
     }
 
     @Test
+    void capsConfirmedProgressAtTargetAndIgnoresFurtherOutput() {
+        var target = goal("minecraft:emerald", 10, 1);
+
+        target.recordCollected(7);
+        target.recordCollected(8);
+        target.recordCollected(5);
+
+        assertEquals(10, target.currentCount);
+        assertEquals(0, target.remainingCount());
+        assertEquals(100, target.progressPercent());
+        assertEquals(GoalStatus.COMPLETED, target.status);
+    }
+
+    @Test
     void recordsOnlyPositiveCumulativeProgress() {
         var target = goal("minecraft:emerald", 100, 1);
         target.recordCollected(12);
