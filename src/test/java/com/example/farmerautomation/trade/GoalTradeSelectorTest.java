@@ -94,14 +94,14 @@ class GoalTradeSelectorTest {
     }
 
     @Test
-    void usesTheOnlyValidOfferWhenEveryAlternativeWouldOvershoot() {
+    void refusesToTradeWhenEveryMatchingOfferWouldExceedTheRemainingGoal() {
         var overshoot = earn(0, "carrot", 22, 4, false);
 
         var decision = decide(List.of(overshoot), List.of(earnRule("carrot")),
                 inventory("carrot", 64), "minecraft:emerald", 2);
 
-        assertInstanceOf(TradeSelector.Trade.class, decision);
-        assertEquals(0, ((TradeSelector.Trade) decision).offer().index());
+        assertInstanceOf(TradeSelector.Done.class, decision);
+        assertEquals(TradeSelector.Kind.NO_OFFER, ((TradeSelector.Done) decision).kind());
     }
 
     @Test
