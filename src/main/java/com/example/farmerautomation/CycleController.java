@@ -326,7 +326,11 @@ public final class CycleController {
                 }
                 case WAIT_AIM -> {
                     if (current == null || !current.isAlive()) {
-                        return fail(client, "Etkileşimden önce seçilen köylü artık mevcut değil.");
+                        if (current != null) exhausted.add(current.getUUID());
+                        navigation.stop();
+                        chat(client, "Nişangâh hizalaması sırasında hedef köylü artık mevcut değil; sıradaki köylüye geçiliyor.");
+                        step = Step.NEXT_VILLAGER;
+                        return false;
                     }
                     // Kamera açıları değişince Minecraft'ın crosshair hitResult değeri aynı
                     // tick içinde güncellenmeyebilir. En az iki client tick bekle.
