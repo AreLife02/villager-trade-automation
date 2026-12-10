@@ -33,7 +33,7 @@ The build includes JUnit 5 unit tests and Fabric compilation. A successful CI bu
 
 ## Farmer validation status
 
-The following automated checks are being added to the draft PR:
+The draft branch now includes regression coverage for:
 
 - Exact merchant input/output delta verification, including partial, missing, and incorrect output rejection.
 - Unrelated inventory changes do not invalidate an otherwise exact trade delta.
