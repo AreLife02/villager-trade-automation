@@ -105,6 +105,18 @@ class GoalTradeSelectorTest {
     }
 
     @Test
+    void overshootingOfferDoesNotTriggerCarrotRefill() {
+        var overshoot = earn(0, "carrot", 22, 4, false);
+
+        var decision = TradeSelector.decideForGoal("farmer", List.of(overshoot),
+                List.of(earnRule("carrot")), new HashMap<>(), new HashSet<>(),
+                inventory("carrot", 0), rule -> true, "minecraft:emerald", 2);
+
+        assertInstanceOf(TradeSelector.Done.class, decision);
+        assertEquals(TradeSelector.Kind.NO_OFFER, ((TradeSelector.Done) decision).kind());
+    }
+
+    @Test
     void completedGoalDoesNotStartAnotherTrade() {
         var offer = earn(0, "carrot", 22, 1, false);
 
