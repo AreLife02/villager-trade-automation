@@ -402,7 +402,19 @@ public final class CycleController {
                         villagerDone(client, "güvenlik sınırı (" + MAX_TRADES_PER_VILLAGER + " takas) doldu");
                         return false;
                     }
-                    if (goalMode && activeGoal == null && !selectNextGoal()) return false;
+                    if (goalMode && activeGoal == null) {
+                        if (!selectNextGoal()) return false;
+
+                        // A villager exhausted for the previous product may still offer the
+                        // next product. Restart the farmer pass so earlier villagers are
+                        // reconsidered instead of inheriting the previous goal's skip set.
+                        exhausted.clear();
+                        professionIndex = -1;
+                        foundAny = false;
+                        afterClose = Step.NEXT_PROFESSION;
+                        step = Step.CLOSE;
+                        return false;
+                    }
                     List<OfferInfo> offers = OfferReader.read(menu.getOffers());
                     Map<String, Integer> available = TradeInventory.snapshot(client, menu);
                     TradeSelector.Decision decision = goalMode
