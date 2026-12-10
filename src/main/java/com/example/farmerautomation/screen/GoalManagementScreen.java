@@ -67,6 +67,12 @@ public final class GoalManagementScreen extends Screen {
 
         int center = width / 2;
         int formLeft = center - 165;
+        boolean editable = canEditGoals();
+        itemIdField.active = editable;
+        targetCountField.active = editable;
+        priorityField.active = editable;
+        if (editable && EDIT_LOCK_MESSAGE.equals(errorMessage)) errorMessage = null;
+        else if (!editable) errorMessage = EDIT_LOCK_MESSAGE;
         addRenderableWidget(itemIdField);
         addRenderableWidget(targetCountField);
         addRenderableWidget(priorityField);
