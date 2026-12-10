@@ -15,7 +15,7 @@ public final class TradeSelector {
 
     public enum Kind {
         NONE_ENABLED("bu meslek için etkin takas kuralı yok"),
-        NO_OFFER("seçili takaslar köylüde bulunmuyor"),
+        NO_OFFER("seçili takaslar köylüde bulunmuyor veya hedef miktarı aşmadan yapılamıyor"),
         OUT_OF_STOCK("seçili takasların stoğu bitmiş"),
         MISSING_EMERALD("zümrüt yetersiz"),
         MISSING_INPUT("takas için gereken eşya yetersiz"),
@@ -94,9 +94,8 @@ public final class TradeSelector {
 
     /**
      * Selects a real offer whose output is the requested product. Rules still constrain which
-     * inputs/offer strategies are enabled for this profession. A valid non-overshooting offer
-     * wins over an overshooting offer regardless of rule order; an overshooting offer is only
-     * used as a fallback when no valid in-range offer is available.
+     * inputs/offer strategies are enabled for this profession. Offers that would exceed the
+     * remaining target are rejected; the selector never falls back to an overshooting trade.
      */
     public static Decision decideForGoal(String professionId, List<OfferInfo> offers, List<TradeRule> rules,
                                          Map<String, Integer> tradesByRule, Set<Integer> blocked,
@@ -117,7 +116,6 @@ public final class TradeSelector {
         Set<Kind> seen = EnumSet.noneOf(Kind.class);
         boolean anyEnabled = false;
         boolean matchingGoalOffer = false;
-        Trade overshootFallback = null;
         Refill refillFallback = null;
         String wantedItem = desiredOutputItemId.trim();
 
@@ -140,24 +138,24 @@ public final class TradeSelector {
                     continue;
                 }
 
+                // Reject overshooting offers before considering inventory refill. A refill must
+                // never be triggered for a trade that cannot fit the remaining goal.
+                if (offer.output().count() > remainingCount) continue;
+
                 Kind shortage = shortage(offer, safeAvailable);
                 if (shortage != null) {
                     seen.add(shortage);
-                    if (shortage == Kind.MISSING_INPUT && offer.output().count() <= remainingCount
-                            && canRefill.test(rule) && refillFallback == null) {
+                    if (shortage == Kind.MISSING_INPUT && canRefill.test(rule) && refillFallback == null) {
                         refillFallback = new Refill(offer, rule);
                     }
                     continue;
                 }
 
-                Trade candidate = new Trade(offer, rule);
-                if (offer.output().count() <= remainingCount) return candidate;
-                if (overshootFallback == null) overshootFallback = candidate;
+                return new Trade(offer, rule);
             }
         }
 
         if (refillFallback != null) return refillFallback;
-        if (overshootFallback != null) return overshootFallback;
         if (!anyEnabled) return new Done(Kind.NONE_ENABLED);
         if (!matchingGoalOffer) return new Done(Kind.NO_OFFER);
         for (Kind kind : PRECEDENCE) {
