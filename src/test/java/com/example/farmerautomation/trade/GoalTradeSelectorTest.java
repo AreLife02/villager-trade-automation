@@ -125,4 +125,29 @@ class GoalTradeSelectorTest {
 
         assertEquals(TradeSelector.Kind.GOAL_COMPLETE, ((TradeSelector.Done) decision).kind());
     }
+
+    @Test
+    void goalModeMovesToAnotherMatchingOfferWhenTheFirstOfferIsOutOfStock() {
+        var exhausted = earn(0, "carrot", 22, 1, true);
+        var available = earn(1, "carrot", 24, 1, false);
+
+        var decision = decide(List.of(exhausted, available), List.of(earnRule("carrot")),
+                inventory("carrot", 64), "minecraft:emerald", 3);
+
+        assertInstanceOf(TradeSelector.Trade.class, decision);
+        assertEquals(1, ((TradeSelector.Trade) decision).offer().index());
+    }
+
+    @Test
+    void goalModeMovesToAnotherMatchingOfferWhenTheFirstOfferWasBlockedThisVisit() {
+        var blockedOffer = earn(0, "carrot", 22, 1, false);
+        var available = earn(1, "carrot", 24, 1, false);
+
+        var decision = TradeSelector.decideForGoal("farmer", List.of(blockedOffer, available),
+                List.of(earnRule("carrot")), new HashMap<>(), Set.of(0),
+                inventory("carrot", 64), rule -> false, "minecraft:emerald", 3);
+
+        assertInstanceOf(TradeSelector.Trade.class, decision);
+        assertEquals(1, ((TradeSelector.Trade) decision).offer().index());
+    }
 }
