@@ -189,14 +189,9 @@ public final class CycleController {
                     }
                     professionIndex = -1;
                     foundAny = false;
-                    // Shop yalnızca çiftçi havuç -> zümrüt kuralı etkinse gerekir; diğer takaslar için havuç alınmaz.
-                    if (needsCarrotShop() && InventoryManager.countCarrots(client) < RefillController.TARGET_CARROTS) {
-                        refill.reset();
-                        afterRefill = Step.NEXT_PROFESSION;
-                        step = Step.REFILL;
-                    } else {
-                        step = Step.NEXT_PROFESSION;
-                    }
+                    // Shop alımı yalnızca gerçek bir teklifin girdisi eksik olduğunda başlatılır.
+                    // Böylece hedef ve mevcut stok bilinmeden önceden 768 havuç alınmaz.
+                    step = Step.NEXT_PROFESSION;
                 }
                 case REFILL -> {
                     RefillController.Result result = refill.tick(client);
@@ -729,12 +724,6 @@ public final class CycleController {
         return current == null ? null : current.getUUID();
     }
 
-    /** Shop havuç alımı yalnızca etkin çiftçi havuç -> zümrüt kuralı varsa gerekir. */
-    private boolean needsCarrotShop() {
-        if (!activeProfessions.contains(TradeProfession.FARMER) || enabledCarrotRules().isEmpty()) return false;
-        return !goalMode || (activeGoal != null && OfferInfo.EMERALD.equals(activeGoal.itemId));
-    }
-
     private static boolean isCarrotRefillRule(TradeRule rule) {
         return rule != null
                 && TradeProfession.FARMER.id().equalsIgnoreCase(rule.profession)
@@ -822,6 +811,7 @@ public final class CycleController {
                 + " gerekli); Shop'a dönülüyor. " + currentProfession.displayName() + " " + (villagerIndex + 1)
                 + " ile devam edilecek.");
         refill.reset();
+        refill.setTargetCarrots(RefillTargetPolicy.targetFor(carrots, cost));
         afterRefill = Step.INTERACT;
         afterClose = Step.REFILL;
         step = Step.CLOSE;
