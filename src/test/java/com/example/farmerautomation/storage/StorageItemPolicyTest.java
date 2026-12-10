@@ -1,6 +1,7 @@
 package com.example.farmerautomation.storage;
 
 import com.example.farmerautomation.goal.ProductTarget;
+import com.example.farmerautomation.goal.GoalStatus;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -23,6 +24,23 @@ class StorageItemPolicyTest {
                 new ProductTarget("minecraft:bread", 128, 3));
 
         assertEquals(List.of("minecraft:bread", "minecraft:emerald"), StorageItemPolicy.itemIds(goals));
+    }
+
+    @Test
+    void storingActiveAndCompletedGoalItemsDoesNotChangeCollectedProgress() {
+        var active = new ProductTarget("minecraft:carrot", 64, 1);
+        active.currentCount = 12;
+        active.status = GoalStatus.ACTIVE;
+        var completed = new ProductTarget("minecraft:emerald", 32, 2);
+        completed.recordCollected(32);
+
+        var selected = StorageItemPolicy.itemIds(List.of(active, completed));
+
+        assertEquals(List.of("minecraft:carrot", "minecraft:emerald"), selected);
+        assertEquals(12, active.currentCount);
+        assertEquals(32, completed.currentCount);
+        assertEquals(GoalStatus.ACTIVE, active.status);
+        assertEquals(GoalStatus.COMPLETED, completed.status);
     }
 
     @Test
