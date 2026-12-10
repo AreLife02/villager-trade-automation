@@ -53,9 +53,9 @@ public final class ProductTarget {
 
     /** Record only output already confirmed by the merchant inventory-delta check. */
     public void recordCollected(int amount) {
-        if (amount <= 0) return;
+        if (amount <= 0 || targetCount <= 0 || isComplete()) return;
         long updated = (long) Math.max(0, currentCount) + amount;
-        currentCount = (int) Math.min(Integer.MAX_VALUE, updated);
+        currentCount = (int) Math.min((long) targetCount, updated);
         if (isComplete()) {
             status = GoalStatus.COMPLETED;
             waitingReason = null;
