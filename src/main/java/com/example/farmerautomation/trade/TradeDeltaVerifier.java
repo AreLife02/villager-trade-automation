@@ -16,9 +16,12 @@ public final class TradeDeltaVerifier {
         if (before == null || after == null || expectedDelta == null || expectedDelta.isEmpty()) return false;
         for (Map.Entry<String, Integer> expected : expectedDelta.entrySet()) {
             if (expected.getKey() == null || expected.getValue() == null) return false;
-            long expectedCount = (long) before.getOrDefault(expected.getKey(), 0) + expected.getValue();
+            Integer beforeValue = before.get(expected.getKey());
+            Integer afterValue = after.get(expected.getKey());
+            long expectedCount = (long) (beforeValue == null ? 0 : beforeValue) + expected.getValue();
+            int actualCount = afterValue == null ? 0 : afterValue;
             if (expectedCount < 0 || expectedCount > Integer.MAX_VALUE) return false;
-            if (after.getOrDefault(expected.getKey(), 0) != (int) expectedCount) return false;
+            if (actualCount != (int) expectedCount) return false;
         }
         return true;
     }
