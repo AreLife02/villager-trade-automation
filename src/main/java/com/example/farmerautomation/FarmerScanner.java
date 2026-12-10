@@ -28,7 +28,8 @@ public final class FarmerScanner {
                 client.player, client.player.getBoundingBox().inflate(radius))) {
             if (entity instanceof Villager villager
                     && villager.isAlive()
-                    && villager.getVillagerData().profession().is(VillagerProfession.FARMER)) {
+                    && villager.getVillagerData().profession().is(VillagerProfession.FARMER)
+                    && SearchRadius.contains(client.player.distanceToSqr(villager), radius)) {
                 result.add(villager);
             }
         }
@@ -39,12 +40,14 @@ public final class FarmerScanner {
 
     public static List<Villager> scanAccessible(Minecraft client) {
         List<Villager> result = new ArrayList<>();
+        if (client == null || client.player == null || client.level == null) return result;
         double radius = Math.max(0, AutomationConfig.get().villagerSearchRadius);
 
         for (Entity entity : client.level.getEntities(client.player, client.player.getBoundingBox().inflate(radius))) {
             if (entity instanceof Villager villager
                     && villager.isAlive()
                     && villager.getVillagerData().profession().is(VillagerProfession.FARMER)
+                    && SearchRadius.contains(client.player.distanceToSqr(villager), radius)
                     && isAccessible(client, villager)) {
                 result.add(villager);
             }
