@@ -483,7 +483,8 @@ public final class CycleController {
                             String reason = diagnoseNoResult(client, menu);
                             if (reason == null) {
                                 // Giriş eşyaları yerleşti ama sonuç yok: bu teklifin stoğu bitti ya da kilitli.
-                                // Önce aynı köylüdeki sıradaki uygun takasa geç.                                blockedOffers.add(offerIndex);
+                                // Önce aynı köylüdeki sıradaki uygun takasa geç.
+                                OfferBlockTracker.block(blockedOffers, offerIndex);
                                 chat(client, "Teklif " + (offerIndex + 1) + " sonuç vermedi (stok bitti ya da kilitli); "
                                         + "sıradaki takasa geçiliyor.");
                                 ticks = 0;
